@@ -56,7 +56,7 @@ class TypeDeterminer:
 		self.log_facs = self.make_memo_log_facs()
 	
 	def make_memo_log_facs(self) -> list[float]:
-		L = self.N + self.b + 3
+		L = self.N + self.a + self.b + 2
 		v = [0.0] * L
 		for n in range(1, L):
 			v[n] = v[n-1] + log(n)

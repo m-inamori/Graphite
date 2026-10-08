@@ -21,21 +21,21 @@ R = TypeVar('R', bound=GenoRecord)
 class VCFHMMRef(Generic[R], VCFMeasurable):
 	DP = List[Tuple[float, int]]	# (log of probability, prev h)
 	
-	def __init__(self, records: Sequence[GenoRecord], map_: Map):
-		VCFMeasurable.__init__(self, map_)
-		self.map		= map_
+	def __init__(self, records: Sequence[GenoRecord], gmap: Map):
+		VCFMeasurable.__init__(self, gmap)
 		self.E = self.calc_E()
 	
 	def calc_E(self) -> list[list[float]]:
 		# 排出確率
 		# hidden   0|0: 0, 1|0: 1, 0|1: 2, 1|1: 3
-		# observed 0|0: 0, 1|0: 1, 0|1: 2, 1|1: 3, N/A: 4
+		# observed 0/0: 0, 0/1: 1, 1/1: 2, N/A: 3
+		#		   0|0: 4, 1|0: 5, 0|1: 6, 1|1: 7
 		# 0|1 <=> 1|0は0.1の確率で間違えるとする
 		w = 0.01		# probability of wrong
-		E1 = [ [ 1.0-w*2, w/3,         w/3,         w/3,     w ],
-			   [ w/3,     0.9-5.3/3*w, 0.1+0.1*w,   w/3,     w ],
-			   [ w/3,     0.1+0.1*w,   0.9-5.3/3*w, w/3,     w ],
-			   [ w/3,     w/3,         w/3,         1.0-w*2, w ] ]
+		E1 = [ [ 1.0-w*2, w/2,	w/2,	 w, 1.0-w*2, w/3,	   w/3, 	 w/3 ],
+			   [ w/2,  1.0-w*2, w/2,	 w, w/3, 0.9-5.3/3*w, 0.1+0.1*w, w/3 ],
+			   [ w/2,  1.0-w*2, w/2,	 w, w/3, 0.1+0.1*w, 0.9-5.3/3*w, w/3 ],
+			   [ w/2,	  w/2,	1.0-w*2, w, w/3,   w/3, 	w/3,	 1.0-w*2 ] ]
 		
 		E = [ [ log(p) for p in v ] for v in E1 ]
 		return E

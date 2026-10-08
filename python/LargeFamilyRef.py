@@ -22,23 +22,34 @@ from Genotype import Genotype
 from common import *
 
 
-#################### process ####################
+#################### LargeFamilyRef ####################
 
 # 親がphasedかどうかで異なるクラスのVCFにする
 # リファレンスにしかないpositionは./.で埋めて
 # リファレンスにないpositionは捨てる
 def create_family_vcf(vcf_family: VCFFamilyBase,
-							ref_vcf: VCFGeno, gmap: Map) -> VCFImputable:
+								ref_vcf: VCFGeno,
+								orig_vcf: VCFSmall, gmap: Map) -> VCFImputable:
 	samples = vcf_family.samples
 	records = RefCommon.merge_family_records(ref_vcf, vcf_family, samples)
 	is_mat_ref = vcf_family.mat() in ref_vcf.samples
 	is_pat_ref = vcf_family.pat() in ref_vcf.samples
 	if is_mat_ref and is_pat_ref:
-		return VCFLargeBothRef(samples, records, gmap, ref_vcf.vcf)
+		deep_ids = [ i for i, r in enumerate(records)
+					 if any(not Genotype.is_NA(gt) for gt in r.progeny_gts()) ]
+		return VCFLargeBothRef(samples, records, gmap, deep_ids, orig_vcf)
 	elif (not is_mat_ref) and (not is_pat_ref):
-		return VCFLargeNoRef(vcf_family.samples, records, gmap, ref_vcf)
+		deep_ids = [ i for i, r in enumerate(records)
+						if any(not Genotype.is_NA(gt) for gt in r.geno) ]
+		return VCFLargeNoRef(vcf_family.samples, records,
+								gmap, ref_vcf, deep_ids, orig_vcf)
 	else:
-		return VCFLargeOneRef(samples, records, gmap, is_mat_ref, ref_vcf)
+		j = int(is_mat_ref)
+		deep_ids = [ i for i, r in enumerate(records)
+					 if not Genotype.is_NA(r.geno[j]) or
+					 any(not Genotype.is_NA(gt) for gt in r.progeny_gts()) ]
+		return VCFLargeOneRef(samples, records, gmap, is_mat_ref,
+											ref_vcf, deep_ids, orig_vcf)
 
 def impute(families: list[KnownFamily], orig_vcf: VCFSmall, ref_vcf: VCFGeno,
 							gmap: Map, option: Option) -> Optional[VCFGeno]:
@@ -46,7 +57,7 @@ def impute(families: list[KnownFamily], orig_vcf: VCFSmall, ref_vcf: VCFGeno,
 															gmap, option)
 	vcfs: list[VCFImputable] = []
 	for vcf_family in vcfs_family:
-		vcfs.append(create_family_vcf(vcf_family, ref_vcf, gmap))
+		vcfs.append(create_family_vcf(vcf_family, ref_vcf, orig_vcf, gmap))
 	
 	for vcf in vcfs:
 		vcf.impute()

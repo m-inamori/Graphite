@@ -23,10 +23,12 @@ class ParentNoRefImputer(VCFHMMRef[VCFFamilyRecord]):
 	DP = List[Tuple[float, int]]	# (log of probability, prev h)
 	
 	def __init__(self, records: list[VCFFamilyRecord], map_: Map,
-						is_mat: bool, ref_vcf: VCFGeno, w: float) -> None:
+								is_mat: bool, ref_vcf: VCFGeno,
+								deep_ids: list[int], w: float):
 		VCFHMMRef.__init__(self, records, map_, )
 		self.records: list[VCFFamilyRecord] = records
 		self.is_mat: bool = is_mat		# どちらを親をimputeするか
+		self.deep_ids: list[int] = deep_ids
 		self.ref_haps = ref_vcf.create_ref_haps()
 		self.prev_h_table = self.collect_possible_previous_hidden_states()
 		self.Epc = self.calc_Epc(w)
@@ -35,7 +37,11 @@ class ParentNoRefImputer(VCFHMMRef[VCFFamilyRecord]):
 		K = 5						# 親の遷移確率の子に対する倍率
 		self.Cp = [ Map.Kosambi(self.dist(r1, r2) * K)
 							for r1, r2 in zip(self.records, self.records[1:]) ]
+		self.DCp = [ Map.Kosambi(self.dist(self.records[id1],
+										   self.records[id2]) * K)
+						for id1, id2 in zip(self.deep_ids, self.deep_ids[1:]) ]
 	
+	##### non-virtual methods #####
 	# 両親と後代のphased genotypeからの後代の排出確率
 	def calc_Epc(self, w: float) -> list[list[list[float]]]:
 		def divide_into_alleles(gt: int) -> list[int]:
@@ -78,8 +84,8 @@ class ParentNoRefImputer(VCFHMMRef[VCFFamilyRecord]):
 	def NH(self) -> int:
 		return len(self.ref_haps)
 	
-	def M(self) -> int:
-		return len(self.ref_haps[0])
+	def DM(self) -> int:
+		return len(self.deep_ids)
 	
 	def num_progenies(self) -> int:
 		return len(self.records[0].geno) - 2
@@ -102,8 +108,7 @@ class ParentNoRefImputer(VCFHMMRef[VCFFamilyRecord]):
 								mat_gt: int, pat_gt: int) -> float:
 		record = self.records[i]
 		phased_mat_gt = self.compute_phased_gt_by_refhaps(h, i)
-		mat_gt1 = mat_gt & 3 if mat_gt != Genotype.NA else 4
-		Ep = self.E[phased_mat_gt][mat_gt1]		# mat emission
+		Ep = self.E[phased_mat_gt][mat_gt]		# mat emission
 		# 後代の排出確率を計算
 		Ec = self.progs_emission_probability(i, phased_mat_gt, pat_gt)
 		return Ep + Ec
@@ -112,8 +117,7 @@ class ParentNoRefImputer(VCFHMMRef[VCFFamilyRecord]):
 								mat_gt: int, pat_gt: int) -> float:
 		record = self.records[i]
 		phased_pat_gt = self.compute_phased_gt_by_refhaps(h, i)
-		pat_gt1 = pat_gt & 3 if pat_gt != Genotype.NA else 4
-		Ep = self.E[phased_pat_gt][pat_gt1]		# pat emission
+		Ep = self.E[phased_pat_gt][pat_gt]		# pat emission
 		# 後代の排出確率を計算
 		Ec = self.progs_emission_probability(i, mat_gt, phased_pat_gt)
 		return Ep + Ec
@@ -128,20 +132,22 @@ class ParentNoRefImputer(VCFHMMRef[VCFFamilyRecord]):
 	
 	def parent_transition_probability(self, i: int,
 											prev_hp: int, hp: int) -> float:
-		cp = self.Cp[i-1]	# 親の遷移確率
+		cp = self.DCp[i-1]	# 親の遷移確率
 		hp2, hp1 = divmod(hp, self.NH())
 		prev_hp2, prev_hp1 = divmod(prev_hp, self.NH())
 		# 遷移確率 0なら(1-c)、1ならcを掛ける
 		return (log(cp if prev_hp1 != hp1 else 1.0 - cp) +
 				log(cp if prev_hp2 != hp2 else 1.0 - cp))
 	
-	def initialize_dp(self, L: int, M: int) -> list[DP]:
-		dp = [ [ (MIN_PROB, 0) ] * L for _ in range(M) ]
-		record = self.records[0]
+	def initialize_dp(self) -> list[DP]:
+		L = self.NH()**2			# 親のハプロタイプの状態数
+		dp = [ [ (MIN_PROB, 0) ] * L for _ in range(self.DM()) ]
+		id = self.deep_ids[0]
+		record = self.records[id]
 		mat_gt = record.mat_gt()
 		pat_gt = record.pat_gt()
 		for h in range(L):		# hidden state
-			E_all = self.emission_probability(0, h, mat_gt, pat_gt)
+			E_all = self.emission_probability(id, h, mat_gt, pat_gt)
 			dp[0][h] = (E_all, h)
 		return dp
 	
@@ -165,13 +171,14 @@ class ParentNoRefImputer(VCFHMMRef[VCFFamilyRecord]):
 		return prev_h_table
 	
 	def update_dp(self, i: int, dp: list[DP]) -> None:
-		record = self.records[i]
+		id = self.deep_ids[i]
+		record = self.records[id]
 		# observed parent
 		mat_gt = record.mat_gt()
 		pat_gt = record.pat_gt()
 		
 		for h in range(self.NH()**2):		# hidden state
-			E_all = self.emission_probability(i, h, mat_gt, pat_gt)
+			E_all = self.emission_probability(id, h, mat_gt, pat_gt)
 			
 			hp2, hp1 = divmod(h, self.NH())
 			
@@ -180,20 +187,23 @@ class ParentNoRefImputer(VCFHMMRef[VCFFamilyRecord]):
 				prob = dp[i-1][prev_h][0] + (Tp + E_all)
 				dp[i][h] = max(dp[i][h], (prob, prev_h))
 	
-	def update_genotypes(self, hs: list[int]) -> None:
+	def update_genotypes_each_marker(self, h: int, id: int) -> None:
 		j = 0 if self.is_mat else 1
-		for i in range(len(self.ref_haps[0])):
-			phased_gt = self.compute_phased_gt_by_refhaps(hs[i], i)
-			self.records[i].geno[j] = phased_gt | 4
+		phased_gt = self.compute_phased_gt_by_refhaps(h, id)
+		self.records[id].geno[j] = phased_gt | 4
 	
-	def impute(self) -> None:
-		L = self.NH()**2			# 親のハプロタイプの状態数
-		
+	def update_genotypes(self, hs: list[int]) -> None:
+		for i in range(self.DM()):
+			id = self.deep_ids[i]
+			self.update_genotypes_each_marker(hs[i], id)
+	
+	def impute(self) -> list[int]:
 		# DP
 		# 外側から、マーカー、ハプロタイプの状態
-		dp = self.initialize_dp(L, self.M())
-		for i in range(1, self.M()):
+		dp = self.initialize_dp()
+		for i in range(1, self.DM()):
 			self.update_dp(i, dp)
 		
 		hs = self.trace_back(dp)
 		self.update_genotypes(hs)
+		return hs

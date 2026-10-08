@@ -5,21 +5,24 @@ from __future__ import annotations
 # 両親がRefにあって、後代がphasedとN/A
 
 from VCF import VCFSmall
+from VCFGeno import VCFGeno
 from GenoRecord import GenoRecord
 from VCFFamily import *
-from VCFImputable import *
+from VCFRefFillable import VCFRefFillable
 from ProgenyRefImputer import *
 from Map import *
+from Genotype import Genotype
 
 
 #################### VCFLargeBothRef ####################
 
-class VCFLargeBothRef(VCFImputable):
+class VCFLargeBothRef(VCFRefFillable):
 	def __init__(self, samples: list[str], records: list[VCFFamilyRecord],
-													map_: Map, vcf: VCFSmall):
-		VCFImputable.__init__(self, samples, vcf)
+							map_: Map, deep_ids: list[int], orig_vcf: VCFSmall):
+		VCFRefFillable.__init__(self, samples, orig_vcf)
 		self.records: list[VCFFamilyRecord] = records
-		self.imputer = ProgenyRefImputer(records, map_, 0.01)
+		self.imputer = ProgenyRefImputer(records, map_, deep_ids, 0.01)
+		self.set_deep_ids = set(deep_ids)
 	
 	##### virtual methods for VCFGenoBase #####
 	def __len__(self) -> int:
@@ -37,5 +40,25 @@ class VCFLargeBothRef(VCFImputable):
 	
 	##### virtual methods for VCFImputable #####
 	def impute(self) -> None:
+		h_table: list[list[int]] = []
 		for i in range(self.num_progenies()):
-			self.imputer.impute(i)
+			hs = self.imputer.impute(i)
+			h_table.append(hs)
+		
+		self.fill(h_table)
+	
+	##### virtual methods for VCFRefFillable #####
+	def is_deep(self, i: int) -> bool:
+		return i in self.set_deep_ids
+	
+	# firstからlastまでdeepでk番目のハプロタイプで埋める
+	def fill_all(self, first: int, last: int, k: int,
+									h_table: list[list[int]]) -> None:
+		for i in range(first, last):
+			record = self.get_record(i)
+			for j in range(self.num_progenies()):
+				self.imputer.update_genotypes_each_marker(h_table[j][k], i, j)
+	
+	@staticmethod
+	def is_deep_record(record: VCFFamilyRecord) -> bool:
+		return any(not Genotype.is_NA(gt) for gt in record.progeny_gts())

@@ -497,7 +497,11 @@ SampleManager *SampleManager::create(const PedigreeTable *ped,
 									const vector<string>& ref_samples,
 									size_t lower_progs,
 									const vector<size_t>& family_indices) {
-	const auto	families = make_families(ped, samples,
+	vector<string>	joined_samples(samples.size() + ref_samples.size());
+	std::copy(samples.begin(), samples.end(), joined_samples.begin());
+	std::copy(ref_samples.begin(), ref_samples.end(),
+									joined_samples.begin() + samples.size());
+	const auto	families = make_families(ped, joined_samples,
 											lower_progs, family_indices);
 	
 	vector<const KnownFamily *>	large_families;

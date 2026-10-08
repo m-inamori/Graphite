@@ -22,16 +22,24 @@ class ProgenyRefImputer(VCFHMMRef[VCFFamilyRecord]):
 	DP = List[Tuple[float, int]]	# (log of probability, prev h)
 	
 	def __init__(self, records: list[VCFFamilyRecord],
-									map_: Map, w: float) -> None:
+						map_: Map, deep_ids: list[int], w: float):
 		VCFHMMRef.__init__(self, records, map_)
 		self.records: list[VCFFamilyRecord] = records
+		self.deep_ids: list[int] = deep_ids
 		# crossover values
 		# 後代
 		self.Cc = [ Map.Kosambi(self.dist(r1, r2))
 							for r1, r2 in zip(records, records[1:]) ]
+		self.DCc = [ Map.Kosambi(self.dist(self.records[id1],
+										   self.records[id2]))
+						for id1, id2 in zip(self.deep_ids, self.deep_ids[1:]) ]
 	
+	##### non-virtual methods #####
 	def num_progenies(self) -> int:
 		return len(self.records[0].geno) - 2
+	
+	def DM(self) -> int:
+		return len(self.deep_ids)
 	
 	# ハプロタイプを決めたときのGenotype
 	def gt_by_haplotypes(self, hc: int, mat_gt: int, pat_gt: int) -> int:
@@ -44,13 +52,12 @@ class ProgenyRefImputer(VCFHMMRef[VCFFamilyRecord]):
 									mat_gt: int, pat_gt: int) -> float:
 		record = self.records[i]
 		gt = record.geno[j+2]
-		oc = 4 if gt == Genotype.NA else gt & 3
 		phased_gt = self.gt_by_haplotypes(h, mat_gt, pat_gt)
-		return self.E[phased_gt][oc]
+		return self.E[phased_gt][gt]
 	
 	def progeny_transition_probability(self, i: int,
 											prev_hc: int, hc: int) -> float:
-		cc = self.Cc[i-1]	# 後代の遷移確率
+		cc = self.DCc[i-1]	# 後代の遷移確率
 		hc1 = hc & 1
 		hc2 = hc >> 1
 		prev_hc1 = prev_hc & 1
@@ -59,25 +66,27 @@ class ProgenyRefImputer(VCFHMMRef[VCFFamilyRecord]):
 		return (log(cc if prev_hc1 != hc1 else 1.0 - cc) +
 				log(cc if prev_hc2 != hc2 else 1.0 - cc))
 	
-	def initialize_dp(self, j: int, M: int) -> list[DP]:
-		dp = [ [ (MIN_PROB, 0) ] * 4 for _ in range(M) ]
-		record = self.records[0]
+	def initialize_dp(self, j: int) -> list[DP]:
+		dp = [ [ (MIN_PROB, 0) ] * 4 for _ in range(self.DM()) ]
+		id = self.deep_ids[0]
+		record = self.records[id]
 		mat_gt = record.mat_gt()
 		pat_gt = record.pat_gt()
 		for h in range(4):		# hidden state
-			E = self.emission_probability(0, j, h, mat_gt, pat_gt)
+			E = self.emission_probability(id, j, h, mat_gt, pat_gt)
 			dp[0][h] = (E, h)
 		return dp
 	
 	def update_dp(self, i: int, j: int, dp: list[DP]) -> None:
-		record = self.records[i]
+		id = self.deep_ids[i]
+		record = self.records[id]
 		mat_gt = record.mat_gt() & 3
 		pat_gt = record.pat_gt() & 3
 		
 		for hc in range(4):		# hidden state
-			E_all = self.emission_probability(i, j, hc, mat_gt, pat_gt)
+			E_all = self.emission_probability(id, j, hc, mat_gt, pat_gt)
 			
-			cc = self.Cc[i-1]	# transition probability
+			cc = self.DCc[i-1]	# transition probability
 			hc1 = hc & 1
 			hc2 = hc >> 1
 			
@@ -91,24 +100,27 @@ class ProgenyRefImputer(VCFHMMRef[VCFFamilyRecord]):
 				prob = dp[i-1][prev_hc][0] + (Tc + E_all)
 				dp[i][hc] = max(dp[i][hc], (prob, prev_hc))
 	
+	def update_genotypes_each_marker(self, h: int, id: int, j: int) -> None:
+		record = self.records[id]
+		mat_gt = record.mat_gt()
+		pat_gt = record.pat_gt()
+		gtc_int = self.gt_by_haplotypes(h, mat_gt, pat_gt)
+		record.geno[j+2] = gtc_int | 4
+	
 	def update_genotypes(self, j: int, hs: list[int]) -> None:
 		M = len(self.records)
-		for i in range(M):
-			record = self.records[i]
-			mat_gt = record.mat_gt()
-			pat_gt = record.pat_gt()
-			gtc_int = self.gt_by_haplotypes(hs[i], mat_gt, pat_gt)
-			record.geno[j+2] = gtc_int | 4
+		for i in range(self.DM()):
+			id = self.deep_ids[i]
+			self.update_genotypes_each_marker(hs[i], id, j)
 	
 	# j: index of progeny
-	def impute(self, j: int) -> None:
-		M = len(self.records)	# マーカー数
-		
+	def impute(self, j: int) -> list[int]:
 		# DP
 		# 外側から、マーカー、ハプロタイプの状態
-		dp = self.initialize_dp(j, M)
-		for i in range(1, M):
+		dp = self.initialize_dp(j)
+		for i in range(1, self.DM()):
 			self.update_dp(i, j, dp)
 		
 		hs = self.trace_back(dp)
 		self.update_genotypes(j, hs)
+		return hs

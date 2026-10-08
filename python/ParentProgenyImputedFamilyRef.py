@@ -11,10 +11,11 @@ from VCF import VCFSmall
 from VCFGeno import VCFGenoBase, VCFGeno
 from VCFFamily import VCFFamily, VCFFamilyRecord
 from VCFImputable import *
-from VCFOneParentProgenyImputed import VCFOneParentProgenyImputed
+from VCFOneParentProgenyImputedRef import VCFOneParentProgenyImputedRef
 from KnownFamily import KnownFamily
 from Map import *
 import RefCommon
+from Genotype import Genotype
 from OptionSmall import OptionSmall
 
 
@@ -41,6 +42,11 @@ def reduce_progenies(p: int, f: KnownFamily) -> KnownFamily:
 	progs = f.progenies[:p]
 	return KnownFamily(f.mat, f.pat, f.mat_known, f.pat_known, progs)
 
+def is_deep(record: VCFFamilyRecord, should_impute_mat: bool) -> bool:
+	j = int(not should_impute_mat)
+	return (not Genotype.is_NA(record.geno[j]) or
+			any(not Genotype.is_NA(gt) for gt in record.geno[3:]))
+
 def create_family_vcf(family: KnownFamily, records: list[VCFFamilyRecord],
 						num_families: int, ref_haps: list[list[int]],
 						should_impute_mat: bool, orig_vcf: VCFSmall,
@@ -52,9 +58,11 @@ def create_family_vcf(family: KnownFamily, records: list[VCFFamilyRecord],
 		family = reduce_progenies(p, family)
 		vcf = vcf.extract(family.samples())
 	
-	return VCFOneParentProgenyImputed(family.samples(), vcf.records,
-										ref_haps, should_impute_mat,
-										op.map, orig_vcf)
+	deep_ids = [ i for i, r in enumerate(vcf.records)
+								if is_deep(r, should_impute_mat) ]
+	return VCFOneParentProgenyImputedRef(family.samples(), vcf.records,
+											ref_haps, should_impute_mat,
+											op.map, deep_ids, orig_vcf)
 
 def impute(orig_vcf: VCFSmall, phased_vcf: VCFGeno,
 									ref_haps: list[list[int]],
