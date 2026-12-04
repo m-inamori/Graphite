@@ -17,6 +17,8 @@ from ReferenceHaplotype import filter_haplotypes
 from OptionSmall import OptionSmall
 
 
+#################### OneKnownFamily ####################
+
 # HMMにrefを使っても計算量が十分に小さいか
 def is_small(ref_haps: list[list[int]], L: int, op: OptionSmall) -> bool:
 	M = len(ref_haps[0])				# マーカー数

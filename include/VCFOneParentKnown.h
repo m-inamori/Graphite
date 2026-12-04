@@ -12,7 +12,7 @@
 class VCFOneParentKnown :  public VCFImputable {
 	const std::vector<VCFFamilyRecord *>	records;
 	const bool is_mat_known;
-	ParentImputer	parent_imputer;
+	ParentImputer	imputer;
 	
 public:
 	VCFOneParentKnown(const STRVEC& s,
@@ -41,6 +41,6 @@ public:
 	std::size_t amount() const override { return 1; }
 	
 	///// non-virtual methods /////
-	std::size_t phased_index() const { return parent_imputer.phased_index(); }
+	std::size_t phased_index() const { return imputer.phased_index(); }
 };
 #endif

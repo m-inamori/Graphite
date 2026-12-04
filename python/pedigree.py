@@ -155,13 +155,15 @@ class PedigreeTable:
 		families.sort(key=lambda f: f.parents())
 		return families
 	
-	def limit_samples(self, samples: list[str]) -> PedigreeTable:
+	def limit_samples(self, samples: list[str],
+							ref_samples: list[str]) -> PedigreeTable:
 		ped_samples = set(p.name for p in self.table)
 		missing_samples = [ s for s in samples if s not in ped_samples ]
+		# 補完するVCFのsampleはpedigreeになければならない
 		if missing_samples:
 			raise SamplesException(missing_samples)
 		
-		set_samples = set(samples)
+		set_samples = set(samples + ref_samples)
 		
 		progs = [ p for p in self.table if p.name in set_samples ]
 		return PedigreeTable(progs)

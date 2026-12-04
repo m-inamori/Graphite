@@ -2,7 +2,7 @@
 #define __VCFLARGEONEREF
 
 #include "VCF.h"
-#include "VCFImputable.h"
+#include "VCFRefFillable.h"
 #include "ParentRefImputer.h"
 #include "ProgenyRefImputer.h"
 
@@ -11,7 +11,7 @@ class Map;
 
 //////////////////// VCFLargeOneRef ////////////////////
 
-class VCFLargeOneRef : public VCFImputable {
+class VCFLargeOneRef : public VCFRefFillable {
 	std::vector<VCFFamilyRecord *>	records;
 	const bool	is_mat_ref;
 	ParentRefImputer	parent_imputer;
@@ -21,12 +21,14 @@ public:
 	VCFLargeOneRef(const STRVEC& samples,
 					const std::vector<VCFFamilyRecord *>& rs,
 					const Map& map_, bool is_mat,
-					double w, const VCFGeno *ref_vcf):
-							VCFImputable(samples, ref_vcf->get_ref_vcf()),
-							records(rs),
-							is_mat_ref(is_mat),
-							parent_imputer(records, map_, is_mat, ref_vcf, w),
-							prog_imputer(records, map_, w) { }
+					const std::vector<std::vector<int>>& ref_haps,
+					const std::vector<std::size_t>& deep_ids,
+					double w, const VCFSmall *orig_vcf):
+				VCFRefFillable(samples, deep_ids, orig_vcf),
+				records(rs),
+				is_mat_ref(is_mat),
+				parent_imputer(records, map_, is_mat, ref_haps, deep_ids, w),
+				prog_imputer(records, map_, deep_ids, w) { }
 	~VCFLargeOneRef();
 	
 	///// virtual methods for VCFGenoBase /////
@@ -44,6 +46,11 @@ public:
 	std::size_t amount() const override { return 1; }
 	STRVEC imputed_samples() const override;
 	void impute() override;
+	
+	///// virtual methods for VCFRefFillable /////
+	// Fill the region from first to last
+	// using the haplotype of the k-th deep record.
+	void fill_each(std::size_t i, std::size_t k, const Table& h_table);
 };
 
 #endif

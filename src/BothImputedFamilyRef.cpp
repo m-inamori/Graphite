@@ -1,7 +1,6 @@
 #include "../include/VCFGeno.h"
 #include "../include/BothImputedFamilyRef.h"
-#include "../include/VCFBothParentImputed.h"
-#include "../include/Pedigree.h"
+#include "../include/VCFLargeBothRef.h"
 #include "../include/KnownFamily.h"
 #include "../include/OptionSmall.h"
 #include "../include/RefCommon.h"
@@ -11,6 +10,24 @@ using namespace std;
 
 
 //////////////////// BothImputedFamilyRef ////////////////////
+
+bool BothImputedFamilyRef::is_deep(const VCFFamilyRecord *record) {
+	for(size_t i = 2; i < record->num_samples(); ++i) {
+		if(!record->is_NA(i))
+			return true;
+	}
+	return false;
+}
+
+vector<size_t> BothImputedFamilyRef::collect_deep_ids(
+									const vector<VCFFamilyRecord *>& records) {
+	vector<size_t>	deep_ids;
+	for(size_t i = 0; i < records.size(); ++i) {
+		if(is_deep(records[i]))
+			deep_ids.push_back(i);
+	}
+	return deep_ids;
+}
 
 VCFGeno *BothImputedFamilyRef::impute(const VCFSmall *orig_vcf,
 									const VCFGenoBase *phased_vcf,
@@ -24,8 +41,9 @@ VCFGeno *BothImputedFamilyRef::impute(const VCFSmall *orig_vcf,
 		VCFGeno	*vcf = VCFGeno::extract_samples(samples, orig_vcf);
 		const auto	records = RefCommon::merge_family_records(phased_vcf,
 																vcf, samples);
-		auto	*vcf1 = new VCFBothParentImputed(samples, records, op.map,
-													0.01, vcf->get_ref_vcf());
+		const auto	deep_ids = collect_deep_ids(records);
+		auto	*vcf1 = new VCFLargeBothRef(samples, records, op.map,
+												deep_ids, 0.01, orig_vcf);
 		vcfs.push_back(vcf1);
 		delete vcf;
 	}

@@ -4,17 +4,6 @@
 
 using namespace std;
 
-vector<double> ParentNoRefImputer::calc_Cp(
-							const vector<VCFFamilyRecord *>& rs) const {
-	const double	K = 5.0;
-	const size_t	M = rs.size();
-	vector<double>	Cp(M-1);
-	for(size_t i = 0; i < M - 1; ++i) {
-		Cp[i] = Map::Kosambi(dist(rs[i], rs[i+1]) * K);
-	}
-	return Cp;
-}
-
 double ParentNoRefImputer::progs_emission_probability(size_t i, int mat_gt,
 															int pat_gt) const {
 	double	Ec = 0.0;
@@ -29,8 +18,7 @@ double ParentNoRefImputer::progs_emission_probability(size_t i, int mat_gt,
 double ParentNoRefImputer::mat_emission_probability(size_t i, int h,
 												int mat_gt, int pat_gt) const{
 	const int	phased_mat_gt = compute_phased_gt_by_refhaps(h, i);
-	const int	mat_gt1 = mat_gt != Genotype::NA ? mat_gt & 3 : 4;
-	const double	Ep = E[phased_mat_gt][mat_gt1];		// mat emission
+	const double	Ep = E[phased_mat_gt][mat_gt];		// mat emission
 	// probability of progenies' emission
 	const double	Ec = progs_emission_probability(i, phased_mat_gt, pat_gt);
 	return Ep + Ec;
@@ -39,8 +27,7 @@ double ParentNoRefImputer::mat_emission_probability(size_t i, int h,
 double ParentNoRefImputer::pat_emission_probability(size_t i, int h,
 												int mat_gt, int pat_gt) const {
 	const int	phased_pat_gt = compute_phased_gt_by_refhaps(h, i);
-	const int	pat_gt1 = pat_gt != Genotype::NA ? pat_gt & 3 : 4;
-	const double	Ep = E[phased_pat_gt][pat_gt1];		// pat emission
+	const double	Ep = E[phased_pat_gt][pat_gt];		// pat emission
 	// probability of progenies' emission
 	const double	Ec = progs_emission_probability(i, mat_gt, phased_pat_gt);
 	return Ep + Ec;
@@ -56,7 +43,7 @@ double ParentNoRefImputer::emission_probability(size_t i, int h,
 
 double ParentNoRefImputer::transition_probability(size_t i,
 													int prev_h, int h) const {
-	const double	cp = Cp[i-1];
+	const double	cp = DCp[i-1];
 	const int	h1 = h % NH();
 	const int	h2 = h / NH();
 	const int	prev_h1 = prev_h % NH();
@@ -87,23 +74,26 @@ ParentNoRefImputer::collect_possible_previous_hidden_states() const {
 	return prev_h_table;
 }
 
-vector<ParentNoRefImputer::DP>
-					ParentNoRefImputer::initialize_dp() const {
-	vector<DP>	dp(M(), DP(L(), pair<double, int>(MIN_PROB, 0)));
-	const int	mat_gt = records[0]->mat_gt();
-	const int	pat_gt = records[0]->pat_gt();
+vector<VCFHMMRef<VCFFamilyRecord>::DP>
+						ParentNoRefImputer::initialize_dp() const {
+	vector<DP>	dp(DM(), DP(L(), pair<double, int>(MIN_PROB, 0)));
+	const size_t	id = deep_ids[0];
+	const int	mat_gt = records[id]->mat_gt();
+	const int	pat_gt = records[id]->pat_gt();
 	for(int h = 0; h < (int)L(); ++h) {
-		const double	E_all = emission_probability(0, h, mat_gt, pat_gt);
+		const double	E_all = emission_probability(id, h, mat_gt, pat_gt);
 		dp[0][h] = make_pair(E_all, h);
 	}
 	return dp;
 }
 
 void ParentNoRefImputer::update_dp(size_t i, vector<DP>& dp) const {
-	const int	mat_gt = records[i]->mat_gt();
-	const int	pat_gt = records[i]->pat_gt();
+	const size_t	id = deep_ids[i];
+	const VCFFamilyRecord	*record = records[id];
+	const int	mat_gt = record->mat_gt();
+	const int	pat_gt = record->pat_gt();
 	for(int h = 0; h < (int)L(); ++h) {
-		const double	E_all = emission_probability(i, h, mat_gt, pat_gt);
+		const double	E_all = emission_probability(id, h, mat_gt, pat_gt);
 		for(auto p = prev_h_table[h].begin(); p != prev_h_table[h].end(); ++p) {
 			const int	prev_h = *p;
 			const double	Tp = transition_probability(i, prev_h, h);
@@ -113,25 +103,31 @@ void ParentNoRefImputer::update_dp(size_t i, vector<DP>& dp) const {
 	}
 }
 
+void ParentNoRefImputer::update_genotypes_each_marker(int h, size_t id) {
+	const size_t	j = is_mat ? 0 : 1;
+	const int	parent_gt = compute_phased_gt_by_refhaps(h, id);
+	records[id]->set_geno(j, parent_gt | 4);
+}
+
 void ParentNoRefImputer::update_genotypes(const vector<int>& hs) {
 	// Genotypes may be swapped depending on
 	// which of the progeny passed the parental haplotype
-	const size_t	j = is_mat ? 0 : 1;
-	for(size_t i = 0; i < M(); ++i) {
-		const int	parent_gt = compute_phased_gt_by_refhaps(hs[i], i);
-		records[i]->set_geno(j, parent_gt | 4);
+	for(size_t i = 0; i < DM(); ++i) {
+		const size_t	id = deep_ids[i];
+		update_genotypes_each_marker(hs[i], id);
 	}
 }
 
-void ParentNoRefImputer::impute() {
+vector<int> ParentNoRefImputer::impute() {
 	// DP
 	vector<DP>	dp = initialize_dp();
-	for(int i = 1; i < (int)M(); ++i) {
+	for(int i = 1; i < (int)DM(); ++i) {
 		update_dp(i, dp);
 	}
 	
 	const vector<int>	hs = trace_back(dp);
 	update_genotypes(hs);
+	return hs;
 }
 
 ParentNoRefImputer::EpcArray ParentNoRefImputer::calc_Epc(double w) {

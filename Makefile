@@ -27,7 +27,7 @@ $(DEPENDS): | $(DEPEND_DIR)
 
 $(DEPEND_DIR)/%.depend: $(SOURCE_DIR)/%.cpp $(HEADERS)
 	@echo "generating $@"
-	@$(CC) $(CFLAGS) $(LIBS) -MM $< > $@
+	@$(CC) $(CFLAGS) $(LIBS) -MM -MT $(OBJ_DIR)/$*.o $< > $@
 
 $(DEPEND_DIR):
 	mkdir -p -v $(DEPEND_DIR)
@@ -35,7 +35,7 @@ $(DEPEND_DIR):
 $(OBJS): | $(OBJ_DIR)
 
 $(OBJ_DIR)/%.o: $(SOURCE_DIR)/%.cpp
-	$(CC) $(CFLAGS) $(LIBS) -c $^ -o $@
+	$(CC) $(CFLAGS) -c $< -o $@
 
 $(OBJ_DIR):
 	mkdir -p -v $(OBJ_DIR)

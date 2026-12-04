@@ -3,7 +3,7 @@
 #include "../include/ParentProgenyImputedFamilyRef.h"
 #include "../include/ParentProgenyImputedFamily.h"
 #include "../include/VCFFamily.h"
-#include "../include/VCFOneParentProgenyImputed.h"
+#include "../include/VCFOneParentProgenyImputedRef.h"
 #include "../include/KnownFamily.h"
 #include "../include/OptionSmall.h"
 #include "../include/RefCommon.h"
@@ -14,33 +14,71 @@ using namespace std;
 
 //////////////////// ParentProgenyImputedFamilyRef ////////////////////
 
-bool ParentProgenyImputedFamilyRef::is_small(const vector<vector<int>>& ref_haps,
-									size_t L, size_t P, const OptionSmall& op) {
-	const size_t	M = ref_haps[0].size();
-	const size_t	NH = ref_haps.size();
+bool ParentProgenyImputedFamilyRef::is_small(size_t NH, size_t M, size_t L,
+											 size_t P, const OptionSmall& op) {
 	const double	R = (NH * (NH+P*2+1) << (P*2+1)) / op.precision_ratio;
 	return R * M < 1e8 && R < 1e5 && L * R * M < 1e9;
 }
 
 size_t ParentProgenyImputedFamilyRef::compute_upper_num_progenies(
-									const vector<vector<int>>& ref_haps,
-									size_t L, size_t P, const OptionSmall& op) {
-	for(size_t p = P; p > 1; --p) {
-		if(is_small(ref_haps, L, p, op))
-			return p;
+											size_t NH, size_t M, size_t L,
+											size_t P, const OptionSmall& op) {
+	for(size_t p = 1; p <= P; ++p) {
+		if(!is_small(NH, M, L, p, op))
+			return p - 1;
 	}
-	
-	return 1;	// dummy
+	return P;
 }
 
-const KnownFamily *ParentProgenyImputedFamilyRef::reduce_progenies(
-											size_t p, const KnownFamily *f) {
-	vector<const Progeny *>	progs(p);
-	for(size_t i = 0; i < p; ++i) {
-		progs[i] = f->get_progenies()[i]->copy();
+STRVEC ParentProgenyImputedFamilyRef::reduce_progenies(
+										const vector<size_t>& imputed_indices,
+										size_t num_families,
+										const vector<vector<int>>& ref_haps,
+										const KnownFamily *f,
+										const OptionSmall& op) {
+	// [mat, pat, imputed prog, prog, ...]
+	const size_t	num_progs = f->num_progenies() + 1 - imputed_indices.size();
+	const size_t	NH = ref_haps.size();
+	const size_t	M = ref_haps[0].size();
+	// Reduce the number of progenies to impute
+	// according to the computational cost.
+	const size_t	p = compute_upper_num_progenies(NH, M, num_families,
+																num_progs, op);
+	vector<string>	samples(p + 3);
+	samples[0] = f->get_samples()[0];
+	samples[1] = f->get_samples()[1];
+	samples[2] = f->get_samples()[imputed_indices[1]];
+	for(size_t i = 2; i < p; ++i) {
+		if(samples.size() == p + 3)
+			break;
+		if(std::find(imputed_indices.begin(), imputed_indices.end(), i)
+												== imputed_indices.end())
+			samples.push_back(f->get_samples()[i]);
 	}
-	return new KnownFamily(f->get_mat(), f->get_pat(),
-							f->is_mat_known(), f->is_pat_known(), progs);
+	return samples;
+}
+
+bool ParentProgenyImputedFamilyRef::is_deep(VCFFamilyRecord *record,
+										const vector<size_t>& imputed_indices) {
+	for(size_t i = 0; i < record->num_samples(); ++i) {
+		if(std::find(imputed_indices.begin(), imputed_indices.end(), i)
+												== imputed_indices.end()) {
+			if(!record->is_NA(i))
+				return true;
+		}
+	}
+	return false;
+}
+
+vector<size_t> ParentProgenyImputedFamilyRef::collect_deep_ids(
+									const vector<VCFFamilyRecord *>& records,
+									const vector<size_t>& imputed_indices) {
+	vector<size_t>	deep_ids;
+	for(size_t i = 0; i < records.size(); ++i) {
+		if(is_deep(records[i], imputed_indices))
+			deep_ids.push_back(i);
+	}
+	return deep_ids;
 }
 
 VCFImputable *ParentProgenyImputedFamilyRef::create_family_vcf(
@@ -48,62 +86,45 @@ VCFImputable *ParentProgenyImputedFamilyRef::create_family_vcf(
 							const vector<VCFFamilyRecord *>& records,
 							size_t num_families,
 							const vector<vector<int>>& ref_haps,
-							bool should_impute_mat, const VCFSmall *orig_vcf,
-							const OptionSmall& op) {
+							const vector<size_t>& imputed_indices,
+							const VCFSmall *orig_vcf, const OptionSmall& op) {
 	auto	*vcf = new VCFFamily(family->get_samples(), records, orig_vcf);
-	const size_t	num_progs = family->num_progenies();
-	const size_t	p = compute_upper_num_progenies(ref_haps, num_families,
-																num_progs, op);
-	if(p < num_progs) {
-		const auto	*f = reduce_progenies(p, family);
-		auto	*vcf1 = vcf->extract(f->get_samples());
-		auto	*new_vcf = new VCFOneParentProgenyImputed(f->get_samples(),
+	const bool	should_impute_mat = imputed_indices[0] == 1;
+	const auto	deep_ids = collect_deep_ids(records, imputed_indices);
+	const auto	samples = reduce_progenies(imputed_indices, num_families,
+														ref_haps, family, op);
+	auto	*vcf1 = vcf->extract(samples);
+	auto	*new_vcf = new VCFOneParentProgenyImputedRef(samples,
 													vcf1->get_family_records(),
 													ref_haps, should_impute_mat,
-													op.map, 0.01, orig_vcf);
-		delete vcf;
-		vcf1->clear_records();
-		delete vcf1;
-		delete f;
-		return new_vcf;
-	}
-	else {
-		auto	*new_vcf = new VCFOneParentProgenyImputed(family->get_samples(),
-													vcf->get_family_records(),
-													ref_haps, should_impute_mat,
-													op.map, 0.01, orig_vcf);
-		vcf->clear_records();
-		delete vcf;
-		return new_vcf;
-	}
+													op.map, deep_ids,
+													0.01, orig_vcf);
+	delete vcf;
+	vcf1->clear_records();
+	delete vcf1;
+	return new_vcf;
 }
 
-VCFGeno *ParentProgenyImputedFamilyRef::impute(const VCFSmall *orig_vcf,
-									const VCFGenoBase *phased_vcf,
-									const vector<vector<int>>& ref_haps,
-									const vector<const KnownFamily *>& families,
-									const STRVEC& non_imputed_parents,
-									const OptionSmall& op) {
+VCFGeno *ParentProgenyImputedFamilyRef::impute(
+								const VCFSmall *orig_vcf,
+								const VCFGenoBase *phased_vcf,
+								const vector<vector<int>>& ref_haps,
+								const vector<const KnownFamily *>& families,
+								const vector<vector<size_t>>& imputed_indices,
+								const OptionSmall& op) {
 	vector<VCFImputable *>	vcfs;
 	vector<VCFGeno *>	vcf_garbage;
-	set<string>	set_non_imputed(non_imputed_parents.begin(),
-								non_imputed_parents.end());
-	for(auto p = families.begin(); p != families.end(); ++p) {
-		const KnownFamily	*family = *p;
+	for(size_t i = 0; i < families.size(); ++i) {
+		const KnownFamily	*family = families[i];
 		const auto&	samples = family->get_samples();
 		auto	*vcf = VCFGeno::extract_samples(samples, orig_vcf);
 		const auto	records = RefCommon::merge_family_records(phased_vcf,
 																vcf, samples);
-		const bool	should_impute_mat =
-						set_non_imputed.find(family->get_mat()) !=
-						set_non_imputed.end();
-		
 		auto	*vcf1 = create_family_vcf(family, records,
 											families.size(),
-											ref_haps, should_impute_mat,
+											ref_haps, imputed_indices[i],
 											orig_vcf, op);
 		vcfs.push_back(vcf1);
-		vcf->clear_records();
 		vcf_garbage.push_back(vcf);
 	}
 	

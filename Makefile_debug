@@ -26,23 +26,19 @@ $(PROGRAM): $(OBJS)
 
 $(DEPEND_DIR)/%.depend: $(SOURCE_DIR)/%.cpp $(HEADERS)
 	@echo "generating $@"
-	@$(CC) $(CFLAGS) $(LIBS) -MM $< > $@
+	@$(CC) $(CFLAGS) $(LIBS) -MM -MT $(OBJ_DIR)/$*.o $< > $@
 
 $(OBJ_DIR)/%.o: $(SOURCE_DIR)/%.cpp
-	$(CC) $(CFLAGS) $(LIBS) -c $^ -o $@
+	$(CC) $(CFLAGS) -c $< -o $@
 
-$(DEBUG_DIR): | $(DEPEND_DIR) $(OBJ_DIR)
 $(DEPENDS): | $(DEPEND_DIR)
 $(OBJS): | $(OBJ_DIR)
 
-$(OBJ_DIR):
-	mkdir -p -v $(OBJ_DIR)
-
-$(DEPEND_DIR):
-	mkdir -p -v $(DEPEND_DIR)
-
 $(DEBUG_DIR):
-	mkdir -p -v $(DEBUG_DIR)
+	mkdir -p -v $@
+
+$(DEPEND_DIR) $(OBJ_DIR): | $(DEBUG_DIR)
+	mkdir -p -v $@
 
 ifneq "$(MAKECMDGOALS)" "clean"
 -include $(DEPENDS)

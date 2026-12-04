@@ -9,7 +9,7 @@ class Map;
 
 //////////////////// ProgenyRefImputer ////////////////////
 
-class ProgenyRefImputer : public VCFHMMRef {
+class ProgenyRefImputer : public VCFHMMRef<VCFFamilyRecord> {
 public:
 	// (log of probability, previous hidden state)
 	using DP = std::vector<std::pair<double, int>>;
@@ -17,23 +17,23 @@ public:
 	
 private:
 	const std::vector<VCFFamilyRecord *>&	records;
-	const std::vector<double>	Cc;
+	const std::vector<double>	DCc;
 	
 public:
 	ProgenyRefImputer(const std::vector<VCFFamilyRecord *>& rs,
-						const Map& map_, double w) :
-										VCFHMMRef(map_, w),
-										records(rs),
-										Cc(calc_Cc(records)) { }
+						const Map& map_,
+						const std::vector<std::size_t>& deep_ids, double w) :
+												VCFHMMRef(map_, deep_ids, w),
+												records(rs),
+												DCc(calc_DCc(rs)) { }
 	~ProgenyRefImputer() { }
 	
-	void impute(std::size_t i);
+	std::vector<int> impute(std::size_t i);
+	void update_genotypes_each_marker(int h, std::size_t id, std::size_t j);
 	
 private:
 	std::size_t num_progenies() const { return records[0]->num_progenies(); }
 	int gt_by_haplotypes(int hc, int mat_gt, int pat_gt) const;
-	std::vector<double> calc_Cc(const std::vector<VCFFamilyRecord *>& rs) const;
-	std::size_t M() const { return records.size(); }
 	
 	double emission_probability(std::size_t i, std::size_t j, int h,
 												int mat_gt, int pat_gt) const;
@@ -44,7 +44,6 @@ private:
 	
 	void update_dp(std::size_t i, std::size_t j, std::vector<DP>& dp) const;
 	void update_genotypes(std::size_t j, const std::vector<int>& hs);
-	
 };
 
 #endif

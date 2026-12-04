@@ -215,13 +215,15 @@ vector<string> PedigreeTable::check_samples_in_pedigree(
 }
 
 const PedigreeTable *PedigreeTable::limit_samples(
-								const vector<string>& samples) const {
+								const vector<string>& samples,
+								const vector<string>& ref_samples) const {
 	const auto	missing_samples = check_samples_in_pedigree(samples);
 	if(!missing_samples.empty()) {
 		throw SamplesException(missing_samples);
 	}
 	
-	set<string>	set_samples(samples.begin(), samples.end());
+	const auto	all_samples = Common::join(samples, ref_samples);
+	set<string>	set_samples(all_samples.begin(), all_samples.end());
 	vector<const Progeny *>	progs;
 	for(auto p = table.begin(); p != table.end(); ++p) {
 		if(set_samples.find((*p)->get_name()) != set_samples.end())

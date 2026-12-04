@@ -64,15 +64,15 @@ def impute_vcf_by_parent_and_progeny(
 							op_small: OptionSmall,
 							sample_man: SampleManager) -> Optional[VCFGeno]:
 	families = sample_man.extract_parent_and_progeny_imputed_families()
-	# families have been already selected
-	# in which one parent has been imputed and one parent has not been imputed
-	# collect not phased parents
-	samples: list[str] = [ parent for family in families
-								  for parent in family.parents()
-								  if not sample_man.is_imputed(parent) ]
+	# 各家系に対してimputeされている親と後代のindedxを集める
+	imputed_indices: list[list[int]] = [ [ i
+									for i, sample in enumerate(family.samples())
+									if sample_man.is_imputed(sample) ]
+									for family in families ]
 	
-	vcf = ParentProgenyImputedFamilyRef.impute(orig_vcf, phased_vcf, ref_haps,
-													families, samples, op_small)
+	vcf = ParentProgenyImputedFamilyRef.impute(orig_vcf, phased_vcf,
+												ref_haps, families,
+												imputed_indices, op_small)
 	if vcf is None:
 		return None
 	

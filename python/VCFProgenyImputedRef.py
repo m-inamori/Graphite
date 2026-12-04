@@ -1,0 +1,55 @@
+from __future__ import annotations
+
+# coding: utf-8
+# VCFProgenyImputed.py
+# 片親がknownで後代がimputeされている家系を補完する
+# 2サンプルのみ
+
+from VCF import VCFSmall
+from VCFGeno import VCFGenoBase, VCFGeno
+from GenoRecord import GenoRecord
+from VCFFamily import *
+from VCFRefFillable import VCFRefFillable
+from ParentRefImputerByProgeny import *
+
+
+#################### VCFProgenyImputedRef ####################
+
+class VCFProgenyImputedRef(VCFRefFillable):
+	def __init__(self, samples: list[str], records: list[VCFFamilyRecord],
+					ref_haps: list[list[int]], should_impute_mat: bool,
+					map_: Map, deep_ids: list[int], vcf: VCFSmall):
+		VCFRefFillable.__init__(self, samples, vcf)
+		self.records: list[VCFFamilyRecord] = records
+		self.should_impute_mat = should_impute_mat
+		self.imputer = ParentRefImputerByProgeny(records, should_impute_mat,
+															ref_haps, map_,
+															deep_ids, 0.01)
+		self.set_deep_ids = set(deep_ids)
+	
+	##### virtual methods for VCFGenoBase #####
+	def __len__(self) -> int:
+		return len(self.records)
+	
+	def get_record(self, i: int) -> GenoRecord:
+		return self.records[i]
+	
+	def get_records(self) -> list[GenoRecord]:
+		return [ r for r in self.records ]
+	
+	##### virtual methods for VCFFamilyBase #####
+	def get_family_record(self, i: int) -> VCFFamilyRecord:
+		return self.records[i]
+	
+	##### virtual methods for VCFImputable #####
+	def impute(self) -> None:
+		# 最初の後代をimpute
+		hs = self.imputer.impute()
+		self.fill([hs])
+	
+	##### virtual methods for VCFRefFillable #####
+	def is_deep(self, i: int) -> bool:
+		return i in self.set_deep_ids
+	
+	def fill_each(self, i: int, k: int, h_table: list[list[int]]) -> None:
+		self.imputer.update_genotypes_each_marker(h_table[0][k], i)

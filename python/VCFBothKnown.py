@@ -14,6 +14,7 @@ from VCFGeno import VCFGenoBase, VCFGeno
 from GenoRecord import GenoRecord
 from VCFFamily import *
 from ParentImputer import *
+from KnownParentImputer import *
 from ProgenyImputer import *
 from Genotype import Genotype
 
@@ -28,8 +29,9 @@ class VCFBothKnown(VCFFamilyBase):
 						ref_haps1: list[list[int]], ref_haps2: list[list[int]],
 						map_: Map, vcf: VCFSmall):
 		VCFFamilyBase.__init__(self, samples, vcf)
-		self.mat_imputer = ParentImputer(records, True, ref_haps1, map_, 0.01)
-		self.pat_imputer = ParentImputer(records, False, ref_haps2, map_, 0.01)
+		self.mat_imputer = KnownParentImputer(records, True,
+												ref_haps1, map_, 0.01)
+		self.pat_imputer = ParentImputer(records, True, ref_haps2, map_, 0.01)
 		self.prog_imputer = ProgenyImputer(records, map_, 0.01)
 		self.records: list[VCFFamilyRecord] = records
 	

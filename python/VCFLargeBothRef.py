@@ -52,12 +52,10 @@ class VCFLargeBothRef(VCFRefFillable):
 		return i in self.set_deep_ids
 	
 	# firstからlastまでdeepでk番目のハプロタイプで埋める
-	def fill_all(self, first: int, last: int, k: int,
-									h_table: list[list[int]]) -> None:
-		for i in range(first, last):
-			record = self.get_record(i)
-			for j in range(self.num_progenies()):
-				self.imputer.update_genotypes_each_marker(h_table[j][k], i, j)
+	def fill_each(self, i: int, k: int, h_table: list[list[int]]) -> None:
+		record = self.get_record(i)
+		for j in range(self.num_progenies()):
+			self.imputer.update_genotypes_each_marker(h_table[j][k], i, j)
 	
 	@staticmethod
 	def is_deep_record(record: VCFFamilyRecord) -> bool:

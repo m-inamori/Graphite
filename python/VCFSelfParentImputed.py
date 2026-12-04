@@ -9,15 +9,15 @@ from VCFGeno import VCFGenoBase
 from GenoRecord import GenoRecord
 from VCFSelfImputable import VCFSelfImputable
 from SelfProgenyImputer import SelfProgenyImputer
-from Map import *
+from Map import Map
 
 
 #################### VCFSelfParentImputed ####################
 
 class VCFSelfParentImputed(VCFSelfImputable):
 	def __init__(self, samples: list[str], records: list[GenoRecord],
-											map_: Map, vcf: VCFSmall) -> None:
-		VCFSelfImputable.__init__(self, samples, vcf)
+										map_: Map, orig_vcf: VCFSmall):
+		VCFSelfImputable.__init__(self, samples, orig_vcf)
 		self.records = records
 		self.imputer = SelfProgenyImputer(records, map_, 0.01)
 	

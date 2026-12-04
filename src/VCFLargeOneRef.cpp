@@ -24,3 +24,9 @@ void VCFLargeOneRef::impute() {
 	for(size_t i = 0; i < num_progenies(); ++i)
 		prog_imputer.impute(i);
 }
+
+void VCFLargeOneRef::fill_each(size_t i, size_t k, const Table& h_table) {
+	parent_imputer.update_genotypes_each_marker(h_table[0][k], i);
+	for(size_t j = 0; j < num_progenies(); ++j)
+		prog_imputer.update_genotypes_each_marker(h_table[j+1][k], i, j);
+}

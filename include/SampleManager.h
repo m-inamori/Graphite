@@ -29,6 +29,7 @@ class SampleManager {
 	const std::vector<const KnownFamily *>	large_families;
 	const std::vector<const KnownFamily *>	large_self_families;
 	const std::vector<const KnownFamily *>	small_families;
+	const std::set<std::string>	ref_samples;
 	const std::size_t	lower_progs;
 	std::set<std::string>	imputed_samples;
 	
@@ -37,10 +38,12 @@ public:
 								const std::vector<const KnownFamily *>& f1,
 								const std::vector<const KnownFamily *>& f2,
 								const std::vector<const KnownFamily *>& f3,
+								const std::set<std::string>& refs,
 								std::size_t lower_p) :
 									ped(p), large_families(f1),
 									large_self_families(f2),
-									small_families(f3), lower_progs(lower_p) { }
+									small_families(f3),
+									ref_samples(refs), lower_progs(lower_p) { }
 	~SampleManager();
 	
 	const std::vector<const KnownFamily *>& get_large_families() const {
@@ -102,6 +105,7 @@ public:
 	static std::vector<const KnownFamily *> make_families(
 								const PedigreeTable *ped,
 								const std::vector<std::string>& samples,
+								const std::vector<std::string>& ref_samples,
 								std::size_t lower_progs,
 								const std::vector<std::size_t>& family_indices);
 	static SampleManager *create(const PedigreeTable *ped,

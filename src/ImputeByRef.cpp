@@ -105,20 +105,21 @@ VCFGeno *ImputeByRef::impute_vcf_chr(const VCFSmall *orig_vcf,
 void ImputeByRef::impute(VCFHuge *vcf, const Materials *materials,
 														const Option& option) {
 	const auto&	samples = vcf->get_samples();
+	VCFHuge	*ref_vcf = VCFHuge::read(option.path_ref_vcf);
+	const auto&	ref_samples = ref_vcf->get_samples();
 	std::unique_ptr<const PedigreeTable> ped = nullptr;
 	try {
-		ped.reset(materials->get_ped()->limit_samples(samples));
+		ped.reset(materials->get_ped()->limit_samples(samples, ref_samples));
 	}
 	catch(const ExceptionWithCode& e) {
 		throw;
 	}
 	
-	VCFHuge	*ref_vcf = VCFHuge::read(option.path_ref_vcf);
 	VCFHuge::ChromDivisor	divisor(vcf);
 	VCFHuge::ChromDivisor	divisor_ref(ref_vcf);
 	
 	auto	*sample_man = SampleManager::create(ped.get(), samples,
-												ref_vcf->get_samples(),
+												ref_samples,
 												option.lower_progs,
 												option.families);
 	sample_man->display_info();

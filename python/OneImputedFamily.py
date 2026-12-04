@@ -18,22 +18,6 @@ from KnownFamily import *
 from OptionSmall import OptionSmall
 
 
-# HMMにrefを使っても計算量が十分に小さいか
-def is_small(family: Family, ref_haps: list[list[int]], L: int,
-												op: OptionSmall) -> bool:
-	N = family.num_progenies()
-	M = len(ref_haps[0])				# マーカー数
-	NH = len(ref_haps)
-	R: int = NH**2 * 4**N * (2*NH + 2*N - 1) / op.precision_ratio
-	return R * M < 10**8 and R < 10**5 and L * R * M < 10**9
-
-# 後代はHMM
-def is_small_ref(ref_haps: list[list[int]], L: int, op: OptionSmall) -> bool:
-	M = len(ref_haps[0])				# マーカー数
-	NH = len(ref_haps)
-	R = NH**2 * (2*NH - 1) / op.precision_ratio
-	return R * M < 10**8 and R < 10**5 and L * R * M < 10**9
-
 def create_family_vcf(family: KnownFamily, is_mat_imputed: bool,
 							records: list[VCFFamilyRecord],
 							num_families: int, ref_haps: list[list[int]],

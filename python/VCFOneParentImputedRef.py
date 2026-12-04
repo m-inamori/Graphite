@@ -49,8 +49,5 @@ class VCFOneParentImputedRef(VCFRefFillable):
 	def is_deep(self, i: int) -> bool:
 		return i in self.set_deep_ids
 	
-	# firstからlastまでdeepでk番目のハプロタイプで埋める
-	def fill_all(self, first: int, last: int, k: int,
-								h_table: list[list[int]]) -> None:
-		for i in range(first, last):
-			self.imputer.update_genotypes_each_marker(h_table[0][k], i)
+	def fill_each(self, i: int, k: int, h_table: list[list[int]]) -> None:
+		self.imputer.update_genotypes_each_marker(h_table[0][k], i)

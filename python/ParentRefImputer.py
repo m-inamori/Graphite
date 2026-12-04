@@ -12,7 +12,6 @@ from typing import List, Tuple
 from VCFGeno import *
 from VCFFamily import VCFFamilyRecord
 from VCFHMMRef import *
-from Genotype import Genotype
 
 
 #################### ParentRefImputer ####################
@@ -22,8 +21,8 @@ MIN_PROB = -1e300
 class ParentRefImputer(VCFHMMRef[VCFFamilyRecord]):
 	DP = List[Tuple[float, int]]	# (log of probability, prev h)
 	
-	def __init__(self, records: list[VCFFamilyRecord], map_: Map,
-				 is_mat_ref: bool, ref_haps: list[list[int]],
+	def __init__(self, records: list[VCFFamilyRecord], is_mat_ref: bool,
+				 ref_haps: list[list[int]], map_: Map,
 				 deep_ids: list[int], w: float) -> None:
 		VCFHMMRef.__init__(self, records, map_, )
 		self.records: list[VCFFamilyRecord] = records
@@ -84,8 +83,7 @@ class ParentRefImputer(VCFHMMRef[VCFFamilyRecord]):
 		record = self.records[i]
 		Ec = 0.0
 		for j in range(self.num_progenies()):
-			gt = record.geno[j+2]
-			oc = Genotype.unphased(gt)
+			oc = record.unphased(j+2)
 			Ec += self.Epc[mat_gt&3][pat_gt&3][oc]
 		return Ec
 	

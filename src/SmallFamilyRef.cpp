@@ -70,20 +70,21 @@ VCFGeno *SmallFamilyRef::impute_vcf_by_parent_and_progeny(
 											SampleManager *sample_man) {
 	auto	families =
 				sample_man->extract_parent_and_progeny_imputed_families();
-	// families have been already selected
-	// in which one parent has been imputed and one parent has not been imputed
-	// collect not phased parents
-	vector<string>	samples;
-	for(auto p = families.begin(); p != families.end(); ++p) {
-		const KnownFamily	*family = *p;
-		if(!sample_man->is_imputed(family->get_mat()))
-			samples.push_back(family->get_mat());
-		else
-			samples.push_back(family->get_pat());
+	// Collect indices of imputed samples for each family
+	vector<vector<size_t>>	imputed_indices(families.size());
+	for(size_t i = 0; i < families.size(); ++i) {
+		const auto	*family = families[i];
+		const auto&	samples = family->get_samples();
+		for(size_t k = 0; k < samples.size(); ++k) {
+			const string&	sample = samples[k];
+			if(sample_man->is_imputed(sample))
+				imputed_indices[i].push_back(k);
+		}
 	}
 	
 	auto	*vcf = ParentProgenyImputedFamilyRef::impute(orig_vcf, phased_vcf,
-										ref_haps, families, samples, op_small);
+													ref_haps, families,
+													imputed_indices, op_small);
 	if(vcf == NULL)
 		return NULL;
 	

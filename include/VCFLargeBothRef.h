@@ -2,7 +2,7 @@
 #define __VCFLARGEBOTHREF
 
 #include "VCF.h"
-#include "VCFImputable.h"
+#include "VCFRefFillable.h"
 #include "ProgenyRefImputer.h"
 
 class Map;
@@ -10,17 +10,18 @@ class Map;
 
 //////////////////// VCFLargeBothRef ////////////////////
 
-class VCFLargeBothRef : public VCFImputable {
-	std::vector<VCFFamilyRecord *>	records;
+class VCFLargeBothRef : public VCFRefFillable {
+	const std::vector<VCFFamilyRecord *>	records;
 	ProgenyRefImputer	imputer;
 	
 public:
 	VCFLargeBothRef(const STRVEC& samples,
 					const std::vector<VCFFamilyRecord *>& rs,
-					const Map& map_, double w, const VCFSmall *vcf):
-										VCFImputable(samples, vcf),
+					const Map& map_, const std::vector<std::size_t>& di,
+					double w, const VCFSmall *vcf):
+										VCFRefFillable(samples, di, vcf),
 										records(rs),
-										imputer(records, map_, w) { }
+										imputer(records, map_, di, w) { }
 	~VCFLargeBothRef();
 	
 	///// virtual methods for VCFGenoBase /////
@@ -38,6 +39,11 @@ public:
 	std::size_t amount() const override { return 1; }
 	STRVEC imputed_samples() const override;
 	void impute() override;
+	
+	///// virtual methods for VCFRefFillable /////
+	// Fill the region from first to last
+	// using the haplotype of the k-th deep record.
+	void fill_each(std::size_t i, std::size_t k, const Table& h_table);
 };
 
 #endif

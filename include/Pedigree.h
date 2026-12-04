@@ -137,7 +137,8 @@ public:
 	std::vector<std::string> check_samples_in_pedigree(
 								const std::vector<std::string>& samples) const;
 	const PedigreeTable *limit_samples(
-							const std::vector<std::string>& samples) const;
+							const std::vector<std::string>& samples,
+							const std::vector<std::string>& ref_samples) const;
 	std::vector<const Family *> make_families(
 								const std::vector<std::string>& samples) const;
 	std::vector<std::string> check_parents() const;

@@ -23,20 +23,18 @@ class ParentNoRefImputer(VCFHMMRef[VCFFamilyRecord]):
 	DP = List[Tuple[float, int]]	# (log of probability, prev h)
 	
 	def __init__(self, records: list[VCFFamilyRecord], map_: Map,
-								is_mat: bool, ref_vcf: VCFGeno,
+								is_mat: bool, ref_haps: list[list[int]],
 								deep_ids: list[int], w: float):
 		VCFHMMRef.__init__(self, records, map_, )
 		self.records: list[VCFFamilyRecord] = records
 		self.is_mat: bool = is_mat		# どちらを親をimputeするか
 		self.deep_ids: list[int] = deep_ids
-		self.ref_haps = ref_vcf.create_ref_haps()
+		self.ref_haps = ref_haps
 		self.prev_h_table = self.collect_possible_previous_hidden_states()
 		self.Epc = self.calc_Epc(w)
 		# crossover values
 		# 親は直接の後代でないので、乗り換え確率を高くする
 		K = 5						# 親の遷移確率の子に対する倍率
-		self.Cp = [ Map.Kosambi(self.dist(r1, r2) * K)
-							for r1, r2 in zip(self.records, self.records[1:]) ]
 		self.DCp = [ Map.Kosambi(self.dist(self.records[id1],
 										   self.records[id2]) * K)
 						for id1, id2 in zip(self.deep_ids, self.deep_ids[1:]) ]

@@ -34,6 +34,7 @@ def create_family_vcf(vcf_family: VCFFamilyBase,
 	records = RefCommon.merge_family_records(ref_vcf, vcf_family, samples)
 	is_mat_ref = vcf_family.mat() in ref_vcf.samples
 	is_pat_ref = vcf_family.pat() in ref_vcf.samples
+	ref_haps = ref_vcf.create_ref_haps()
 	if is_mat_ref and is_pat_ref:
 		deep_ids = [ i for i, r in enumerate(records)
 					 if any(not Genotype.is_NA(gt) for gt in r.progeny_gts()) ]
@@ -42,14 +43,14 @@ def create_family_vcf(vcf_family: VCFFamilyBase,
 		deep_ids = [ i for i, r in enumerate(records)
 						if any(not Genotype.is_NA(gt) for gt in r.geno) ]
 		return VCFLargeNoRef(vcf_family.samples, records,
-								gmap, ref_vcf, deep_ids, orig_vcf)
+								gmap, ref_haps, deep_ids, orig_vcf)
 	else:
 		j = int(is_mat_ref)
 		deep_ids = [ i for i, r in enumerate(records)
 					 if not Genotype.is_NA(r.geno[j]) or
 					 any(not Genotype.is_NA(gt) for gt in r.progeny_gts()) ]
 		return VCFLargeOneRef(samples, records, gmap, is_mat_ref,
-											ref_vcf, deep_ids, orig_vcf)
+											ref_haps, deep_ids, orig_vcf)
 
 def impute(families: list[KnownFamily], orig_vcf: VCFSmall, ref_vcf: VCFGeno,
 							gmap: Map, option: Option) -> Optional[VCFGeno]:
@@ -64,6 +65,7 @@ def impute(families: list[KnownFamily], orig_vcf: VCFSmall, ref_vcf: VCFGeno,
 	
 	imputed_vcfs: list[VCFGenoBase] = [ vcf for vcf in vcfs ]
 	if imputed_vcfs:
+		print("%d large families have been imputed." % len(vcfs))
 		return VCFGeno.join(imputed_vcfs, orig_vcf.samples)
 	else:
 		return None

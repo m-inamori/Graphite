@@ -1,6 +1,7 @@
 #include "../include/OneImputedFamilyRef.h"
-#include "../include/OneImputedFamily.h"
+#include "../include/VCFFamily.h"
 #include "../include/VCFImputable.h"
+#include "../include/VCFImputedAndUnknownRef.h"
 #include "../include/KnownFamily.h"
 #include "../include/OptionSmall.h"
 #include "../include/common.h"
@@ -11,12 +12,30 @@ using namespace std;
 
 //////////////////// OneImputedeFamilyRef ////////////////////
 
+bool OneImputedFamilyRef::is_deep(VCFFamilyRecord *record) {
+	for(size_t j = 2; j < record->num_samples(); ++j) {
+		if(!record->is_NA(j))
+			return true;
+	}
+	
+	return false;
+}
+
+vector<size_t> OneImputedFamilyRef::collect_deep_ids(
+									const vector<VCFFamilyRecord *>& records) {
+	vector<size_t>	deep_ids;
+	for(size_t i = 0; i < records.size(); ++i) {
+		if(is_deep(records[i]))
+			deep_ids.push_back(i);
+	}
+	return deep_ids;
+}
+
 VCFGeno *OneImputedFamilyRef::impute(const VCFSmall *orig_vcf,
 									const VCFGeno *imputed_vcf,
 									const vector<vector<int>>& ref_haps,
 									const vector<const KnownFamily *>& families,
 									const OptionSmall& op) {
-	const size_t	L = families.size();
 	vector<VCFImputable *>	vcfs;
 	vector<VCFGeno *>	vcf_garbage;
 	const vector<string>&	imputed_samples = imputed_vcf->get_samples();
@@ -31,10 +50,10 @@ VCFGeno *OneImputedFamilyRef::impute(const VCFSmall *orig_vcf,
 		auto	*vcf = VCFGeno::extract_samples(samples, orig_vcf);
 		auto	records = RefCommon::merge_family_records(imputed_vcf,
 															vcf, samples);
-		auto	*vcf1 = OneImputedFamily::create_family_vcf(family,
-													is_mat_imputed,
-													records, L,
-													ref_haps, orig_vcf, op);
+		const auto	deep_ids = collect_deep_ids(records);
+		auto	*vcf1 = new VCFImputedAndUnknownRef(samples, records, ref_haps,
+													is_mat_imputed, op.map,
+													0.01, deep_ids, orig_vcf);
 		vcfs.push_back(vcf1);
 		vcf_garbage.push_back(vcf);
 	}

@@ -14,7 +14,7 @@ from VCFGeno import VCFGenoBase, VCFGeno
 from GenoRecord import GenoRecord
 from VCFFamily import *
 from VCFImputable import VCFImputable
-from ParentImputer import *
+from KnownParentImputer import *
 from Map import *
 from Genotype import Genotype
 
@@ -27,8 +27,8 @@ class VCFOneParentKnown(VCFImputable):
 					is_mat_known: bool, map_: Map, vcf: VCFSmall):
 		VCFImputable.__init__(self, samples, vcf)
 		self.records = records
-		self.parent_imputer = ParentImputer(records, is_mat_known,
-													ref_haps, map_, 0.01)
+		self.parent_imputer = KnownParentImputer(records, is_mat_known,
+														ref_haps, map_, 0.01)
 	
 	##### virtual methods for VCFGenoBase #####
 	def __len__(self) -> int:

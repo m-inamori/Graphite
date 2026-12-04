@@ -58,7 +58,8 @@ void ImputeNoRef::impute(VCFHuge *vcf, const Materials *materials,
 	const vector<string>&	samples = vcf->get_samples();
 	std::unique_ptr<const PedigreeTable> ped = nullptr;
 	try {
-		ped.reset(materials->get_ped()->limit_samples(samples));
+		ped.reset(materials->get_ped()->limit_samples(samples,
+														vector<string>()));
 	}
 	catch(const ExceptionWithCode& e) {
 		throw;

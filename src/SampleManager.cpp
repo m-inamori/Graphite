@@ -23,7 +23,8 @@ SampleManager::~SampleManager() {
 }
 
 bool SampleManager::is_imputed(const string& sample) const {
-	return this->imputed_samples.find(sample) != this->imputed_samples.end();
+	return this->imputed_samples.find(sample) != this->imputed_samples.end() ||
+								ref_samples.find(sample) != ref_samples.end();
 }
 
 void SampleManager::add_imputed_samples(const vector<string>& samples) {
@@ -386,10 +387,9 @@ vector<const KnownFamily *>
 }
 
 vector<string> SampleManager::extract_non_imputed_samples() const {
+	vector<const KnownFamily *>	families = Common::join(small_families,
+														large_self_families);
 	set<string>	samples;
-	vector<const KnownFamily *>	families(small_families);
-	families.insert(families.end(),
-					large_self_families.begin(), large_self_families.end());
 	for(auto p = families.begin(); p != families.end(); ++p) {
 		const auto&	samples1 = (*p)->get_samples();
 		for(auto q = samples1.begin(); q != samples1.end(); ++q) {
@@ -433,13 +433,17 @@ void SampleManager::display_info() const {
 vector<const KnownFamily *> SampleManager::make_families(
 										const PedigreeTable *ped,
 										const vector<string>& samples,
+										const vector<string>& ref_samples,
 										size_t lower_progs,
 										const vector<size_t>& family_indices) {
 	// families have been sorted
-	const vector<const Family *>	families = ped->make_families(samples);
+	vector<string>	joined_samples = Common::join(samples, ref_samples);
+	const vector<const Family *>	families = ped->make_families(
+															joined_samples);
 	
 	vector<const KnownFamily *>	new_families;
 	const set<string>	set_samples(samples.begin(), samples.end());
+	const set<string>	set_ref_samples(ref_samples.begin(), ref_samples.end());
 	for(auto p = families.begin(); p != families.end(); ++p) {
 		const Family	*family = *p;
 		// Families without any progeny in the VCF are deleted.
@@ -447,7 +451,8 @@ vector<const KnownFamily *> SampleManager::make_families(
 		vector<const Progeny *>	filtered_progs;
 		for(auto q = progs.begin(); q != progs.end(); ++q) {
 			const Progeny	*prog = *q;
-			if(set_samples.find(prog->get_name()) != set_samples.end())
+			if(Common::exists(prog->get_name(), set_samples) ||
+					Common::exists(prog->get_name(), set_ref_samples))
 				filtered_progs.push_back(prog->copy());
 		}
 		if(filtered_progs.empty())
@@ -455,16 +460,22 @@ vector<const KnownFamily *> SampleManager::make_families(
 		
 		const string&	mat = family->get_mat();
 		const string&	pat = family->get_pat();
-		const bool	mat_known = set_samples.find(mat) != set_samples.end();
-		const bool	pat_known = set_samples.find(pat) != set_samples.end();
+		const bool	mat_known = Common::exists(mat, set_samples) ||
+								Common::exists(mat, set_ref_samples);
+		const bool	pat_known = Common::exists(pat, set_samples) ||
+								Common::exists(pat, set_ref_samples);
 		if(filtered_progs.size() >= lower_progs && (mat_known || pat_known)) {
 			new_families.push_back(new KnownFamily(mat, pat, mat_known,
 													pat_known, filtered_progs));
 		}
 		else {
 			// Treat parents who are not in the VCF as unknown
-			const string	mat_mod = mat_known ? mat : "0";
-			const string	pat_mod = pat_known ? pat : "0";
+			const string	mat_mod =
+							mat_known || Common::exists(mat, set_ref_samples)
+							? mat : "0";
+			const string	pat_mod =
+							pat_known || Common::exists(pat, set_ref_samples)
+							? pat : "0";
 			new_families.push_back(new KnownFamily(mat_mod, pat_mod, mat_known,
 													pat_known, filtered_progs));
 		}
@@ -497,11 +508,9 @@ SampleManager *SampleManager::create(const PedigreeTable *ped,
 									const vector<string>& ref_samples,
 									size_t lower_progs,
 									const vector<size_t>& family_indices) {
-	vector<string>	joined_samples(samples.size() + ref_samples.size());
-	std::copy(samples.begin(), samples.end(), joined_samples.begin());
-	std::copy(ref_samples.begin(), ref_samples.end(),
-									joined_samples.begin() + samples.size());
-	const auto	families = make_families(ped, joined_samples,
+	const set<string>	set_ref(ref_samples.begin(), ref_samples.end());
+	vector<string>	joined_samples = Common::join(samples, ref_samples);
+	const auto	families = make_families(ped, samples, ref_samples,
 											lower_progs, family_indices);
 	
 	vector<const KnownFamily *>	large_families;
@@ -510,6 +519,8 @@ SampleManager *SampleManager::create(const PedigreeTable *ped,
 	for(auto p = families.begin(); p != families.end(); ++p) {
 		const KnownFamily *family	= *p;
 		if(!family->is_self() && family->num_progenies() >= lower_progs &&
+				!Common::exists(family->get_mat(), set_ref) &&
+				!Common::exists(family->get_pat(), set_ref) &&
 														family->is_any_known())
 			large_families.push_back(family);
 		else if(family->is_self() && family->num_progenies() >= lower_progs &&
@@ -524,5 +535,5 @@ SampleManager *SampleManager::create(const PedigreeTable *ped,
 		throw SampleException();
 	
 	return new SampleManager(ped, large_families, large_self_families,
-												small_families, lower_progs);
+										small_families, set_ref, lower_progs);
 }

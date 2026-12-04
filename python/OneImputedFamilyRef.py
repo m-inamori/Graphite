@@ -9,13 +9,17 @@ from typing import Optional
 from VCF import VCFSmall
 from VCFGeno import VCFGenoBase, VCFGeno
 from VCFFamily import *
-import OneImputedFamily
+from VCFImputedAndUnknownRef import VCFImputedAndUnknownRef
 import RefCommon
 from KnownFamily import *
+from Genotype import Genotype
 from OptionSmall import OptionSmall
 
 
 #################### OneImputedFamilyRef ####################
+
+def is_deep(record: VCFFamilyRecord) -> bool:
+	return any(not Genotype.is_NA(gt) for gt in record.progeny_gts())
 
 def impute(orig_vcf: VCFSmall, phased_vcf: VCFGeno, ref_haps: list[list[int]],
 									families: list[KnownFamily],
@@ -27,9 +31,10 @@ def impute(orig_vcf: VCFSmall, phased_vcf: VCFGeno, ref_haps: list[list[int]],
 		vcf = VCFGeno.extract_samples(family.samples(), orig_vcf);
 		records = RefCommon.merge_family_records(phased_vcf,
 													vcf, family.samples())
-		vcf1 = OneImputedFamily.create_family_vcf(family, is_mat_imputed,
-													records, len(families),
-													ref_haps, orig_vcf, op)
+		deep_ids = [ i for i, r in enumerate(records) if is_deep(r) ]
+		vcf1 = VCFImputedAndUnknownRef(family.samples(), records, ref_haps,
+													is_mat_imputed, op.map,
+													deep_ids, orig_vcf)
 		vcf1.impute()
 		vcfs.append(vcf1)
 	

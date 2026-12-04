@@ -25,9 +25,8 @@ class VCFOneParentImputedRoughRef(VCFRefFillable):
 					map_: Map, deep_ids: list[int], vcf: VCFSmall):
 		VCFRefFillable.__init__(self, samples, vcf)
 		self.records: list[VCFFamilyRecord] = records
-		self.parent_imputer = ParentRefImputer(records, map_,
-												not should_impute_mat,
-												ref_haps, deep_ids, 0.01)
+		self.parent_imputer = ParentRefImputer(records, not should_impute_mat,
+												ref_haps, map_, deep_ids, 0.01)
 		self.prog_imputer = ProgenyRefImputer(records, map_, deep_ids, 0.01)
 		self.set_deep_ids = set(deep_ids)
 	
@@ -60,10 +59,8 @@ class VCFOneParentImputedRoughRef(VCFRefFillable):
 		return i in self.set_deep_ids
 	
 	# firstからlastまでdeepでk番目のハプロタイプで埋める
-	def fill_all(self, first: int, last: int, k: int,
-								h_table: list[list[int]]) -> None:
-		for i in range(first, last):
-			self.parent_imputer.update_genotypes_each_marker(h_table[0][k], i)
-			for j in range(self.num_progenies()):
-				self.prog_imputer.update_genotypes_each_marker(
-													h_table[j+1][k], i, j)
+	def fill_each(self, i: int, k: int, h_table: list[list[int]]) -> None:
+		self.parent_imputer.update_genotypes_each_marker(h_table[0][k], i)
+		for j in range(self.num_progenies()):
+			h = h_table[j+1][k]
+			self.prog_imputer.update_genotypes_each_marker(h, i, j)

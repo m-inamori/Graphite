@@ -15,14 +15,14 @@ VCFOneParentKnown::VCFOneParentKnown(
 				VCFImputable(s, vcf),
 				records(rs),
 				is_mat_known(mat_known),
-				parent_imputer(records, is_mat_known, ref_haps, map_, w) { }
+				imputer(records, is_mat_known, ref_haps, map_, w) { }
 
 VCFOneParentKnown::~VCFOneParentKnown() {
 	Common::delete_all(records);
 }
 
 void VCFOneParentKnown::impute() {
-	parent_imputer.impute();
+	imputer.impute();
 }
 
 STRVEC VCFOneParentKnown::imputed_samples() const {

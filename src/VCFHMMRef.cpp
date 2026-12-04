@@ -1,23 +1,48 @@
 #include <cmath>
 
 #include "../include/VCFHMMRef.h"
+#include "../include/VCFFamily.h"
 
 using namespace std;
 
 
 //////////////////// VCFHMMRef ////////////////////
 
-VCFHMMRef::VCFHMMRef(const Map& map_, double w) :
+template<typename R>
+VCFHMMRef<R>::VCFHMMRef(const Map& map_, const vector<size_t>& di, double w) :
 	VCFMeasurable(map_),
+	deep_ids(di),
 	E{{
-	{{log(1.0-w*2), log(w/3),         log(w/3),         log(w/3),     log(w)}},
-	{{log(w/3),     log(0.9-5.3/3*w), log(0.1+0.1*w),   log(w/3),     log(w)}},
-	{{log(w/3),     log(0.1+0.1*w),   log(0.9-5.3/3*w), log(w/3),     log(w)}},
-	{{log(w/3),     log(w/3),         log(w/3),         log(1.0-w*2), log(w)}}
+	{{log(1.0-w*2), log(w/2), log(w/2), log(w), log(1.0-w*2), log(w/3),      log(w/3),       log(w/3)}},
+	{{log(w/2), log(1.0-w*2), log(w/2), log(w), log(w/3),  log(0.9-5.3/3*w), log(0.1+0.1*w), log(w/3)}},
+	{{log(w/2), log(1.0-w*2), log(w/2), log(w), log(w/3),  log(0.1+0.1*w), log(0.9-5.3/3*w), log(w/3)}},
+	{{log(w/2), log(w/2), log(1.0-w*2), log(w), log(w/3),  log(w/3),         log(w/3),   log(1.0-w*2)}}
     }}
 	{ }
 
-vector<int> VCFHMMRef::trace_back(const vector<VCFHMMRef::DP>& dps) const {
+template<typename R>
+vector<double> VCFHMMRef<R>::calc_DCc(const vector<R *>& records) const {
+	vector<double>	Cc(DM()-1);
+	for(size_t i = 0; i < DM() - 1; ++i) {
+		Cc[i] = Map::Kosambi(dist(records[deep_ids[i]],
+								  records[deep_ids[i+1]]));
+	}
+	return Cc;
+}
+
+template<typename R>
+vector<double> VCFHMMRef<R>::calc_DCp(const vector<R *>& records,
+															double K) const {
+	vector<double>	Cp(DM()-1);
+	for(size_t i = 0; i < DM() - 1; ++i) {
+		Cp[i] = Map::Kosambi(dist(records[deep_ids[i]],
+								  records[deep_ids[i+1]]) * K);
+	}
+	return Cp;
+}
+
+template<typename R>
+vector<int> VCFHMMRef<R>::trace_back(const vector<DP>& dps) const {
 	const size_t	M = dps.size();
 	vector<int>	hs(M, 0);
 	
@@ -41,3 +66,6 @@ vector<int> VCFHMMRef::trace_back(const vector<VCFHMMRef::DP>& dps) const {
 	}
 	return hs;
 }
+
+template class VCFHMMRef<GenoRecord>;
+template class VCFHMMRef<VCFFamilyRecord>;

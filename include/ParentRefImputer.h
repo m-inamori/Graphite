@@ -10,7 +10,7 @@
 
 //////////////////// ParentRefImputer ////////////////////
 
-class ParentRefImputer : public VCFHMMRef {
+class ParentRefImputer : public VCFHMMRef<VCFFamilyRecord> {
 public:
 	// (log of probability, previous hidden state)
 	using DP = std::vector<std::pair<double, int>>;
@@ -18,32 +18,33 @@ public:
 	
 private:
 	const std::vector<VCFFamilyRecord *>&	records;
-	const bool	is_mat_ref;
+	const bool	should_impute_mat;
 	const std::vector<std::vector<int>>	ref_haps;
 	const std::vector<std::vector<int>>	prev_h_table;
-	const std::array<std::array<std::array<double, 5>, 4>, 4>	Epc;
-	const std::vector<double>	Cp;
+	const std::array<std::array<std::array<double, 4>, 4>, 4>	Epc;
+	const std::vector<double>	DCp;
 	
 public:
 	ParentRefImputer(const std::vector<VCFFamilyRecord *>& rs,
-								const Map& map_, bool is_mat_ref_,
-								const VCFGeno *ref_vcf, double w) :
-						VCFHMMRef(map_, w),
-						records(rs),
-						is_mat_ref(is_mat_ref_),
-						ref_haps(ref_vcf->create_ref_haps()),
-						prev_h_table(collect_possible_previous_hidden_states()),
-						Epc(calc_Epc(w)),
-						Cp(calc_Cp()) { }
+						const Map& map_, bool should_impute_mat_,
+						const std::vector<std::vector<int>>& ref_haps_,
+						const std::vector<std::size_t>& deep_ids, double w) :
+					VCFHMMRef(map_, deep_ids, w),
+					records(rs),
+					should_impute_mat(should_impute_mat_),
+					ref_haps(ref_haps_),
+					prev_h_table(collect_possible_previous_hidden_states()),
+					Epc(calc_Epc(w)),
+					DCp(calc_DCp(rs, 5.0)) { }
 						
 	~ParentRefImputer() { }
 	
-	void impute();
+	std::vector<int> impute();
+	void update_genotypes_each_marker(int h, std::size_t id);
+	std::size_t NH() const { return ref_haps.size(); }
 	
 private:
-	std::size_t NH() const { return ref_haps.size(); }
-	std::size_t M() const { return ref_haps[0].size(); }
-	std::size_t phased_index() const { return is_mat_ref ? 1 : 0; }
+	std::size_t phased_index() const { return should_impute_mat ? 0 : 1; }
 	std::size_t num_progenies() const { return records[0]->num_samples()-2; }
 	
 	int compute_phased_gt_by_refhaps(int hp, std::size_t i) const {
@@ -70,8 +71,7 @@ private:
 	void update_dp(std::size_t i, std::vector<DP>& dp) const;
 	void update_genotypes(const std::vector<int>& hs);
 	
-	static std::array<std::array<std::array<double, 5>, 4>, 4>
+	static std::array<std::array<std::array<double, 4>, 4>, 4>
 	calc_Epc(double w);
-	std::vector<double> calc_Cp() const;
 };
 #endif

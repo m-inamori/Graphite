@@ -20,17 +20,15 @@ from Genotype import Genotype
 
 class VCFLargeNoRef(VCFRefFillable):
 	def __init__(self, samples: list[str], records: list[VCFFamilyRecord],
-									map_: Map, ref_vcf: VCFGeno,
+									map_: Map, ref_haps: list[list[int]],
 									deep_ids: list[int], orig_vcf: VCFSmall):
 		VCFRefFillable.__init__(self, samples, orig_vcf)
 		self.records: list[VCFFamilyRecord] = records
-		ref_haps = ref_vcf.create_ref_haps()
 		self.mat_imputer = ParentNoRefImputer(records, map_, True,
-												ref_vcf, deep_ids, 0.01)
-		self.pat_imputer = ParentRefImputer(records, map_, True,
 												ref_haps, deep_ids, 0.01)
+		self.pat_imputer = ParentRefImputer(records, True, ref_haps,
+												map_, deep_ids, 0.01)
 		self.prog_imputer = ProgenyRefImputer(records, map_, deep_ids, 0.01)
-		self.ref_vcf = ref_vcf	# これも別クラスに持っていく
 		self.set_deep_ids = set(deep_ids)
 	
 	##### virtual methods for VCFGenoBase #####
@@ -61,15 +59,12 @@ class VCFLargeNoRef(VCFRefFillable):
 		self.fill(h_table)
 	
 	##### virtual methods for VCFRefFillable #####
-	# firstからlastまでdeepでk番目のハプロタイプで埋める
-	def fill_all(self, first: int, last: int, k: int,
-									h_table: list[list[int]]) -> None:
-		for i in range(first, last):
-			self.mat_imputer.update_genotypes_each_marker(h_table[0][k], i)
-			self.pat_imputer.update_genotypes_each_marker(h_table[1][k], i)
-			for j in range(self.num_progenies()):
-				self.prog_imputer.update_genotypes_each_marker(
-														h_table[j+2][k], i, j)
+	def fill_each(self, i: int, k: int, h_table: list[list[int]]) -> None:
+		self.mat_imputer.update_genotypes_each_marker(h_table[0][k], i)
+		self.pat_imputer.update_genotypes_each_marker(h_table[1][k], i)
+		for j in range(self.num_progenies()):
+			self.prog_imputer.update_genotypes_each_marker(
+													h_table[j+2][k], i, j)
 	
 	##### non-virtual methods #####
 	def ref_allele(self, h: int, i: int) -> int:

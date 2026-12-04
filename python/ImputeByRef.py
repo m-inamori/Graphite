@@ -75,8 +75,8 @@ def impute_vcf_chr(orig_vcf: VCFSmall, ref_vcf_: VCFSmall,
 
 def impute(vcf: VCFHuge, materials: Materials, option: Option) -> None:
 	samples = vcf.samples
-	ped = materials.ped.limit_samples(samples)
 	ref_vcf = VCFHuge.read(option.path_ref_VCF)
+	ped = materials.ped.limit_samples(samples, ref_vcf.samples)
 	sample_man = SampleManager.create(ped, samples, ref_vcf.samples,
 										option.lower_progs, option.families)
 	sample_man.display_info(sys.stderr)

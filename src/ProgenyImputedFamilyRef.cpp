@@ -2,7 +2,7 @@
 #include <cassert>
 #include "../include/ProgenyImputedFamilyRef.h"
 #include "../include/VCFFamily.h"
-#include "../include/VCFProgenyImputed.h"
+#include "../include/VCFProgenyImputedRef.h"
 #include "../include/KnownFamily.h"
 #include "../include/OptionSmall.h"
 #include "../include/common.h"
@@ -12,6 +12,23 @@ using namespace std;
 
 
 //////////////////// ProgenyImputedFamilyRef ////////////////////
+
+bool ProgenyImputedFamilyRef::is_deep(VCFFamilyRecord *record,
+										bool should_impute_mat) {
+	const size_t	index = should_impute_mat ? 0 : 1;
+	return !record->is_NA(index);
+}
+
+vector<size_t> ProgenyImputedFamilyRef::collect_deep_ids(
+									const vector<VCFFamilyRecord *>& records,
+									bool should_impute_mat) {
+	vector<size_t>	deep_ids;
+	for(size_t i = 0; i < records.size(); ++i) {
+		if(is_deep(records[i], should_impute_mat))
+			deep_ids.push_back(i);
+	}
+	return deep_ids;
+}
 
 VCFGeno *ProgenyImputedFamilyRef::impute(const VCFSmall *orig_vcf,
 								const VCFGenoBase *imputed_vcf,
@@ -30,9 +47,11 @@ VCFGeno *ProgenyImputedFamilyRef::impute(const VCFSmall *orig_vcf,
 		auto	*vcf = VCFGeno::extract_samples(samples, orig_vcf);
 		const auto	records = RefCommon::merge_family_records(imputed_vcf,
 																vcf, samples);
-		auto	*vcf1 = new VCFProgenyImputed(samples, records,
-											  ref_haps, family->is_mat_known(),
-											  op.map, 0.01, orig_vcf);
+		const bool	should_impute_mat = family->is_mat_known();
+		const auto	deep_ids = collect_deep_ids(records, should_impute_mat);
+		auto	*vcf1 = new VCFProgenyImputedRef(samples, records,
+											  ref_haps, should_impute_mat,
+											  op.map, deep_ids, 0.01, orig_vcf);
 		vcfs.push_back(vcf1);
 		vcf_garbage.push_back(vcf);
 	}

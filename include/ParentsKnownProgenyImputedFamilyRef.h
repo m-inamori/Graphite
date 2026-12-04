@@ -14,6 +14,9 @@ class OptionSmall;
 //////////////////// ParentsKnownProgenyImputedFamilyRef ////////////////////
 
 namespace ParentsKnownProgenyImputedFamilyRef {
+	bool is_deep(VCFFamilyRecord *record);
+	std::vector<std::size_t> collect_deep_ids(
+								const std::vector<VCFFamilyRecord *>& records);
 	// Is the computational cost sufficiently small even when using ref in HMM?
 	bool is_small(const std::vector<std::vector<int>>& ref_haps,
 										int L, const OptionSmall& op);

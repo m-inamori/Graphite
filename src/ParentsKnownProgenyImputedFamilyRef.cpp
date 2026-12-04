@@ -1,10 +1,9 @@
 #include <algorithm>
 #include <cassert>
 #include "../include/ParentsKnownProgenyImputedFamilyRef.h"
-#include "../include/ParentsKnownProgenyImputedFamily.h"
 #include "../include/VCFGeno.h"
-#include "../include/VCFParentsKnownProgenyImputed.h"
-#include "../include/VCFProgenyImputed.h"
+#include "../include/VCFParentsKnownProgenyImputedRef.h"
+#include "../include/VCFProgenyImputedRef.h"
 #include "../include/KnownFamily.h"
 #include "../include/ReferenceHaplotype.h"
 #include "../include/OptionSmall.h"
@@ -15,6 +14,20 @@ using namespace std;
 
 
 //////////////////// ParentsKnownProgenyImputedFamilyRef ////////////////////
+
+bool ParentsKnownProgenyImputedFamilyRef::is_deep(VCFFamilyRecord *record) {
+	return !record->is_NA(0) || !record->is_NA(1);
+}
+
+vector<size_t> ParentsKnownProgenyImputedFamilyRef::collect_deep_ids(
+									const vector<VCFFamilyRecord *>& records) {
+	vector<size_t>	deep_ids;
+	for(size_t i = 0; i < records.size(); ++i) {
+		if(is_deep(records[i]))
+			deep_ids.push_back(i);
+	}
+	return deep_ids;
+}
 
 // Is the computational cost sufficiently small even when using ref in HMM?
 bool ParentsKnownProgenyImputedFamilyRef::is_small(
@@ -52,10 +65,12 @@ VCFImputable *ParentsKnownProgenyImputedFamilyRef::create_family_vcf(
 	const size_t	lower_NH = 10;
 	const size_t	upper_NH = 20;
 	const auto	NH = compute_upper_NH(records.size(), num_families, op);
+	const auto	deep_ids = collect_deep_ids(records);
 	if(is_small(ref_haps, static_cast<int>(num_families), op)) {
-		return new VCFParentsKnownProgenyImputed(samples, records,
+		return new VCFParentsKnownProgenyImputedRef(samples, records,
 													ref_haps, ref_haps,
-													op.map, 0.01, vcf);
+													op.map, 0.01,
+													deep_ids, vcf);
 	}
 	else if(NH >= lower_NH) {
 		const int	NH2 = min(upper_NH, NH);
@@ -67,14 +82,15 @@ VCFImputable *ParentsKnownProgenyImputedFamilyRef::create_family_vcf(
 			ReferenceHaplotype::filter_haplotypes(ref_haps, gts_mat, NH2);
 		const auto	ref_haps_pat =
 			ReferenceHaplotype::filter_haplotypes(ref_haps, gts_pat, NH2);
-		return new VCFParentsKnownProgenyImputed(samples, records,
+		return new VCFParentsKnownProgenyImputedRef(samples, records,
 													ref_haps_mat, ref_haps_pat,
-													op.map, 0.01, vcf);
+													op.map, 0.01,
+													deep_ids, vcf);
 	}
 	else {
 		// If the amount of calculation is so large, impute only a parent
-		return new VCFProgenyImputed(samples, records, ref_haps,
-												true, op.map, 0.01, vcf);
+		return new VCFProgenyImputedRef(samples, records, ref_haps,
+											true, op.map, deep_ids, 0.01, vcf);
 	}
 }
 

@@ -9,7 +9,8 @@ from math import log
 from typing import List, Tuple
 
 from VCFFamily import VCFFamilyRecord
-from VCFHMMRef import *
+from VCFHMMRef import VCFHMMRef
+from Map import Map
 from Genotype import Genotype
 
 
@@ -83,7 +84,7 @@ class RefImputerByParentProgeny(VCFHMMRef[VCFFamilyRecord]):
 		gts = [0] * (self.num_should_impute_progenies() + 1)
 		hw, hp1, hp21, hp22, hc = self.decode(h)
 		record = self.records[i]
-		prog_gt = record.geno[2]
+		prog_gt = record.geno[2]	# imputed progeny
 		parent_gt = self.parent_gt_by_haplotypes(i, hw, hp21, hp22, prog_gt)
 		gts[0] = parent_gt
 		mat_gt = parent_gt if self.should_impute_mat else record.geno[0]
@@ -169,6 +170,8 @@ class RefImputerByParentProgeny(VCFHMMRef[VCFFamilyRecord]):
 		record = self.records[id]
 		gts = self.compute_gts(id, h)
 		record.geno[index] = gts[0] | 4
+		# imputedなprogenyはhwが1なら反転する
+		record.geno[2] = Genotype.inverse(record.geno[2])
 		for j in range(3, self.num_should_impute_progenies()+3):
 			record.geno[j] = gts[j-2] | 4
 	

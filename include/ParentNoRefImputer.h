@@ -8,7 +8,7 @@
 
 //////////////////// ParentNoRefImputer ////////////////////
 
-class ParentNoRefImputer : public VCFHMMRef {
+class ParentNoRefImputer : public VCFHMMRef<VCFFamilyRecord> {
 public:
 	// (log of probability, previous hidden state)
 	using DP = std::vector<std::pair<double, int>>;
@@ -21,25 +21,27 @@ private:
 	const std::vector<std::vector<int>>	ref_haps;
 	const std::vector<std::vector<int>>	prev_h_table;
 	const EpcArray	Epc;
-	const std::vector<double>	Cp;
+	const std::vector<double>	DCp;
 	
 public:
 	ParentNoRefImputer(const std::vector<VCFFamilyRecord *>& rs,
-							const Map& map_, bool is_mat_,
-							const VCFGeno *ref_vcf, double w) :
-					VCFHMMRef(map_, w),
+						const Map& map_, bool is_mat_,
+						const std::vector<std::vector<int>>& ref_haps_,
+						const std::vector<std::size_t>& deep_ids, double w) :
+					VCFHMMRef(map_, deep_ids, w),
 					records(rs),
 					is_mat(is_mat_),
-					ref_haps(ref_vcf->create_ref_haps()),
+					ref_haps(ref_haps_),
 					prev_h_table(collect_possible_previous_hidden_states()),
 					Epc(calc_Epc(w)),
-					Cp(calc_Cp(rs)) { }
+					DCp(calc_DCp(rs, 5.0)) { }
 	~ParentNoRefImputer() { }
 	
-	void impute();
+	std::vector<int> impute();
+	int ref_allele(int h, std::size_t i) const { return ref_haps[h][i]; }
+	void update_genotypes_each_marker(int h, std::size_t id);
 	
 private:
-	std::vector<double> calc_Cp(const std::vector<VCFFamilyRecord *>& rs) const;
 	std::size_t NH() const { return ref_haps.size(); }
 	std::size_t M() const { return ref_haps[0].size(); }
 	std::size_t L() const { return NH()*NH(); }		// num of DP states

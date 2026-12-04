@@ -12,7 +12,7 @@ from VCFHMM import *
 from Genotype import Genotype
 
 
-#################### SelfParentImputerLessImputed ####################
+#################### SelfImputer ####################
 
 MIN_PROB = -1e300
 

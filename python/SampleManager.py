@@ -261,31 +261,33 @@ class SampleManager:
 			print("%d small families" % len(self.small_families), file=out)
 	
 	@staticmethod
-	def make_families(ped: PedigreeTable, samples: list[str],
+	def make_families(ped: PedigreeTable,
+						samples: list[str], ref_samples: list[str],
 										lower_progs: int) -> list[KnownFamily]:
-		families = ped.make_families(samples)
+		families = ped.make_families(samples + ref_samples)
 		new_families: list[KnownFamily] = []
 		set_samples = set(samples)
+		set_ref_samples = set(ref_samples)
 		for family in families:
 			# Families without any progeny in the VCF are deleted.
 			filtered_progs: list[str] = []
 			for prog in family.progenies:
-				if prog in set_samples:
+				if prog in set_samples or prog in set_ref_samples:
 					filtered_progs.append(prog)
 			if not filtered_progs:
 				continue
 			
 			mat = family.mat
 			pat = family.pat
-			mat_known = mat in set_samples
-			pat_known = pat in set_samples
+			mat_known = mat in set_samples or mat in set_ref_samples
+			pat_known = pat in set_samples or pat in set_ref_samples
 			if len(filtered_progs) >= lower_progs and (mat_known or pat_known):
 				new_families.append(KnownFamily(mat, pat, mat_known,
 													pat_known, filtered_progs))
 			else:
 				# Treat parents who are not in the VCF as unknown
-				mat_mod = mat if mat_known else '0'
-				pat_mod = pat if pat_known else '0'
+				mat_mod = mat if mat_known or mat in set_ref_samples else '0'
+				pat_mod = pat if pat_known or pat in set_ref_samples else '0'
 				new_families.append(KnownFamily(mat_mod, pat_mod, mat_known,
 													pat_known, filtered_progs))
 		
@@ -294,7 +296,8 @@ class SampleManager:
 	@staticmethod
 	def create(ped: PedigreeTable, samples: list[str], ref: list[str],
 				lower_progs: int, family_indices: list[int]) -> SampleManager:
-		families = SampleManager.make_families(ped, samples, lower_progs)
+		set_ref = set(ref)
+		families = SampleManager.make_families(ped, samples, ref, lower_progs)
 		if family_indices:	# debug用にFamilyを絞って問題を小さくする
 			families = [ families[i] for i in family_indices ]
 		
@@ -304,6 +307,7 @@ class SampleManager:
 		for f in families:
 			# 片親のGenotypeが無くても、後代の数が十分なら不明の親にしない
 			if (not f.is_self() and f.num_progenies() >= lower_progs and
+						f.mat not in set_ref and f.pat not in set_ref and
 													not f.is_both_unknown()):
 				large_families.append(f)
 			elif (f.is_self() and f.num_progenies() >= lower_progs and
@@ -315,6 +319,5 @@ class SampleManager:
 		if not ref and not large_families and not large_self_families:
 			raise SampleException()
 		
-		ref_samples = set(ref)
 		return SampleManager(ped, large_families, large_self_families,
-									small_families, ref_samples, lower_progs)
+										small_families, set_ref, lower_progs)

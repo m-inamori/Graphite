@@ -3,7 +3,9 @@
 #define __COMMON
 
 #include <vector>
+#include <set>
 #include <string>
+#include <limits>
 #include <algorithm>
 
 
@@ -30,6 +32,12 @@ namespace Common {
 								const std::vector<std::string>& v1,
 								const std::vector<std::string>& v2);
 	bool is_all_same(const std::string& seq);
+	
+	inline bool exists(const std::string& s,
+						const std::set<std::string>& sets) {
+		return sets.find(s) != sets.end();
+	}
+	
 	template<typename T>
 	bool is_all_same(const std::vector<T>& v) {
 		for(auto p = v.begin() + 1; p != v.end(); ++p) {
@@ -50,9 +58,26 @@ namespace Common {
 	}
 	
 	template<typename T>
+	std::vector<T> join(const std::vector<T>& u, const std::vector<T>& v) {
+		std::vector<T>	w = u;
+		w.insert(w.end(), v.begin(), v.end());
+		return w;
+	}
+	
+	template<typename T>
 	void delete_all(const std::vector<T *>& v) {
 		for(auto p = v.begin(); p != v.end(); ++p)
 			delete *p;
+	}
+	
+	// Left-shift, returning std::string::npos on overflow.
+	inline std::size_t left_shift(std::size_t n, std::size_t e) {
+		for(size_t i = 0; i < e; ++i) {
+			if(n > std::numeric_limits<size_t>::max() / 2)
+				return std::string::npos;
+			n <<= 1;
+		}
+		return n;
 	}
 }
 #endif
