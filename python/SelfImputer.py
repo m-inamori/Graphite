@@ -7,7 +7,7 @@ from __future__ import annotations
 from math import log
 from typing import List, Tuple
 
-from GenoRecord import GenoRecord
+from VCFSelf import VCFSelfRecord
 from VCFHMM import *
 from Genotype import Genotype
 
@@ -16,14 +16,14 @@ from Genotype import Genotype
 
 MIN_PROB = -1e300
 
-class SelfImputer(VCFHMM[GenoRecord]):
+class SelfImputer(VCFHMM[VCFSelfRecord]):
 	DP = List[Tuple[float, int]]	# (log of probability, prev h)
 	
-	def __init__(self, records: list[GenoRecord],
+	def __init__(self, records: list[VCFSelfRecord],
 							ref_haps: list[list[int]],
 							map_: Map, w: float) -> None:
 		VCFHMM.__init__(self, records, map_)
-		self.records: list[GenoRecord] = records
+		self.records: list[VCFSelfRecord] = records
 		self.ref_haps = ref_haps
 		self.prev_h_table = self.collect_possible_previous_hidden_states()
 		# crossover values

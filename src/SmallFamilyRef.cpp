@@ -435,8 +435,7 @@ VCFGeno *SmallFamilyRef::impute(const VCFSmall *orig_vcf,
 		// Merge the current merged VCF with reference VCF
 		if(phased_vcf != NULL)
 			delete phased_vcf;
-		phased_vcf = VCFGeno::join(merged_vcf, ref_vcf,
-													orig_vcf->get_samples());
+		phased_vcf = VCFGeno::merge(merged_vcf, ref_vcf);
 		
 		// Impute families where both parents are imputed but children are few
 		if(VCFGeno *new_merged_vcf = impute_vcf_by_both_imputed_parents(

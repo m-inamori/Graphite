@@ -87,17 +87,14 @@ VCFSelfImputable *SelfNonImputedFamilyRef::create_family_vcf(
 		return new VCFSelfNoImputedRoughRef(samples, records, ref_haps,
 												op.map, deep_ids, 0.01, vcf);
 	}
-	else if(NH >= lower_NH) {
-		const size_t	NH3 = min(upper_NH, NH);
+	else {
+		const size_t	NH3 = min(upper_NH, max(lower_NH, NH));
 		const auto	gts = GenoRecord::extract_sample_genotypes(0, records);
 		const auto	filtered_ref_haps =
 				ReferenceHaplotype::filter_haplotypes(ref_haps, gts, NH3);
 		return new VCFSelfNoImputedRoughRef(samples, records,
 												filtered_ref_haps,
 												op.map, deep_ids, 0.01, vcf);
-	}
-	else {
-		return NULL;
 	}
 }
 

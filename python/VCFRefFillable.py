@@ -2,36 +2,35 @@ from __future__ import annotations
 
 # coding: utf-8
 # VCFRefFillable.py
-# 薄いサンプルでHMMを行い、あとで埋める
+# 薄いサンプルでHMMを行ったあとで埋める
 
-from abc import abstractmethod
+from abc import ABC, abstractmethod
 
-from VCF import VCFSmall
-from VCFFamily import *
-from VCFImputable import VCFImputable
-from Map import *
-from Genotype import Genotype
+from GenoRecord import GenoRecord
 
 
 #################### VCFRefFillable ####################
 
-class VCFRefFillable(VCFImputable):
-	def __init__(self, samples: list[str], vcf: VCFSmall):
-		VCFImputable.__init__(self, samples, vcf)
+class VCFRefFillable(ABC):
+	def __init__(self, deep_ids: list[int]):
+		self.deep_ids = deep_ids
+		self.set_deep_ids = set(deep_ids)
 	
 	@abstractmethod
-	def is_deep(self, i: int) -> bool:
+	def __len__(self) -> int:
 		pass
 	
-	def gt_from_parents(self, i: int, h1: int, h2: int) -> int:
-		a1 = (self.get_record(i).geno[0] >> h1) & 1
-		a2 = (self.get_record(i).geno[1] >> h2) & 1
-		return Genotype.from_alleles(a1, a2)
+	@abstractmethod
+	def get_record(self, i: int) -> GenoRecord:
+		pass
 	
 	# iをk番目のdeepなレコードのハプロタイプで埋める
 	@abstractmethod
 	def fill_each(self, i: int, k: int, h_table: list[list[int]]) -> None:
 		pass
+	
+	def is_deep(self, id: int) -> bool:
+		return id in self.set_deep_ids
 	
 	def fill_top(self, id: int, h_table: list[list[int]]) -> None:
 		self.fill_range(0, id, 0, h_table)

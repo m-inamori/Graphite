@@ -7,19 +7,22 @@ from __future__ import annotations
 from VCF import VCFSmall
 from VCFGeno import VCFGeno
 from GenoRecord import GenoRecord
-from VCFFamily import *
+from VCFFamily import VCFFamilyRecord, VCFFamilyBase
+from VCFImputable import VCFImputable
 from VCFRefFillable import VCFRefFillable
-from ProgenyRefImputer import *
-from Map import *
+from ProgenyRefImputer import ProgenyRefImputer
+from Map import Map
 from Genotype import Genotype
 
 
 #################### VCFLargeBothRef ####################
 
-class VCFLargeBothRef(VCFRefFillable):
+class VCFLargeBothRef(VCFFamilyBase, VCFImputable, VCFRefFillable):
 	def __init__(self, samples: list[str], records: list[VCFFamilyRecord],
 							map_: Map, deep_ids: list[int], orig_vcf: VCFSmall):
-		VCFRefFillable.__init__(self, samples, orig_vcf)
+		VCFFamilyBase.__init__(self, samples, orig_vcf)
+		VCFImputable.__init__(self)
+		VCFRefFillable.__init__(self, deep_ids)
 		self.records: list[VCFFamilyRecord] = records
 		self.imputer = ProgenyRefImputer(records, map_, deep_ids, 0.01)
 		self.set_deep_ids = set(deep_ids)

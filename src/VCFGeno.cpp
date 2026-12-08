@@ -143,6 +143,14 @@ VCFGeno *VCFGeno::convert(const VCFSmall *vcf) {
 	return new VCFGeno(vcf->get_samples(), new_records, vcf);
 }
 
+VCFGeno *VCFGeno::from_Base(const VCFGenoBase *vcf) {
+	vector<GenoRecord *>	new_records(vcf->size());
+	for(size_t i = 0; i < vcf->size(); ++i) {
+		new_records[i] = vcf->get_record(i)->copy();
+	}
+	return new VCFGeno(vcf->get_samples(), new_records, vcf->get_ref_vcf());
+}
+
 VCFGeno *VCFGeno::join_core(const vector<const VCFGenoBase *>& vcfs,
 							const SampleIndexMap& dic, const STRVEC& samples) {
 	vector<tuple<string, const VCFGenoBase *, size_t>>	cols;
@@ -194,6 +202,18 @@ VCFGeno *VCFGeno::join(const VCFGenoBase *vcf1, const VCFGenoBase *vcf2,
 	
 	vector<const VCFGenoBase *>	vcfs { vcf1, vcf2 };
 	return VCFGeno::join(vcfs, samples);
+}
+
+VCFGeno *VCFGeno::merge(const VCFGenoBase *vcf1, const VCFGenoBase *vcf2) {
+	if(vcf1 == NULL) {
+		return from_Base(vcf2);
+	}
+	else {
+		const vector<string>&	samples1 = vcf1->get_samples();
+		const vector<string>&	samples2 = vcf2->get_samples();
+		auto	samples = Common::merge_vectors(samples1, samples2);
+		return join(vcf1, vcf2, samples);
+	}
 }
 
 VCFGeno *VCFGeno::create_by_two_vcfs(const VCFGenoBase *vcf1,

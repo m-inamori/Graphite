@@ -7,19 +7,20 @@ from __future__ import annotations
 from VCF import VCFSmall
 from VCFGeno import VCFGenoBase, VCFGeno
 from GenoRecord import GenoRecord
-from VCFFamily import *
-from VCFSelfImputable import *
-from ProgenySelfRefImputer import *
-from Map import *
+from VCFSelf import VCFSelfBase, VCFSelfRecord
+from VCFImputable import VCFImputable
+from ProgenySelfRefImputer import ProgenySelfRefImputer
+from Map import Map
 
 
 #################### VCFSelfRef ####################
 
-class VCFSelfRef(VCFSelfImputable):
-	def __init__(self, samples: list[str], records: list[GenoRecord],
-													map_: Map, vcf: VCFSmall):
-		VCFSelfImputable.__init__(self, samples, vcf)
-		self.records: list[GenoRecord] = records
+class VCFSelfRef(VCFSelfBase, VCFImputable):
+	def __init__(self, samples: list[str], records: list[VCFSelfRecord],
+												map_: Map, orig_vcf: VCFSmall):
+		VCFSelfBase.__init__(self, samples, orig_vcf)
+		VCFImputable.__init__(self)
+		self.records: list[VCFSelfRecord] = records
 		self.imputer = ProgenySelfRefImputer(records, map_, 0.01)
 	
 	##### virtual methods for VCFGenoBase #####
@@ -30,9 +31,13 @@ class VCFSelfRef(VCFSelfImputable):
 		return self.records[i]
 	
 	def get_records(self) -> list[GenoRecord]:
-		return self.records
+		return [ r for r in self.records ]
 	
-	##### virtual methods for VCFSelfImputable #####
+	##### virtual methods for VCFSelfBase #####
+	def get_self_record(self, i: int) -> VCFSelfRecord:
+		return self.records[i]
+	
+	##### virtual methods for VCFImputable #####
 	def impute(self) -> None:
 		for i in range(self.num_progenies()):
 			self.imputer.impute(i)

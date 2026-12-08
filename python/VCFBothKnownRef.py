@@ -12,7 +12,8 @@ from typing import List, Tuple
 from VCF import VCFSmall
 from VCFGeno import VCFGenoBase, VCFGeno
 from GenoRecord import GenoRecord
-from VCFFamily import *
+from VCFFamily import VCFFamilyBase, VCFFamilyRecord
+from VCFImputable import VCFImputable
 from VCFRefFillable import VCFRefFillable
 from ParentRefImputer import ParentRefImputer
 from KnownParentRefImputer import KnownParentRefImputer
@@ -24,11 +25,13 @@ from ProgenyRefImputer import *
 DP = List[Tuple[float, int]]	# (log of probability, prev h)
 MIN_PROB = -1e300
 
-class VCFBothKnownRef(VCFRefFillable):
+class VCFBothKnownRef(VCFFamilyBase, VCFImputable, VCFRefFillable):
 	def __init__(self, samples: list[str], records: list[VCFFamilyRecord],
 						ref_haps1: list[list[int]], ref_haps2: list[list[int]],
-						map_: Map, deep_ids: list[int], vcf: VCFSmall):
-		VCFRefFillable.__init__(self, samples, vcf)
+						map_: Map, deep_ids: list[int], orig_vcf: VCFSmall):
+		VCFFamilyBase.__init__(self, samples, orig_vcf)
+		VCFImputable.__init__(self)
+		VCFRefFillable.__init__(self, deep_ids)
 		self.mat_imputer = KnownParentRefImputer(records, True, ref_haps1,
 														map_, deep_ids, 0.01)
 		self.pat_imputer = ParentRefImputer(records, True, ref_haps2,

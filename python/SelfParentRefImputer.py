@@ -7,7 +7,7 @@ from __future__ import annotations
 from math import log
 from typing import List, Tuple
 
-from GenoRecord import GenoRecord
+from VCFSelf import VCFSelfRecord
 from VCFHMMRef import VCFHMMRef
 from Map import Map
 
@@ -16,14 +16,14 @@ from Map import Map
 
 MIN_PROB = -1e300
 
-class SelfParentRefImputer(VCFHMMRef[GenoRecord]):
+class SelfParentRefImputer(VCFHMMRef[VCFSelfRecord]):
 	DP = List[Tuple[float, int]]	# (log of probability, prev h)
 	
-	def __init__(self, records: list[GenoRecord],
+	def __init__(self, records: list[VCFSelfRecord],
 						ref_haps: list[list[int]], iprog: int,
 						map_: Map, deep_ids: list[int], w: float):
 		VCFHMMRef.__init__(self, records, map_)
-		self.records: list[GenoRecord] = records
+		self.records: list[VCFSelfRecord] = records
 		self.ref_haps = ref_haps
 		self.ic = iprog		# 何番目の後代か
 		self.deep_ids: list[int] = deep_ids

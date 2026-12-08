@@ -8,7 +8,7 @@ from __future__ import annotations
 from VCF import VCFSmall
 from VCFGeno import VCFGenoBase
 from GenoRecord import GenoRecord
-from VCFFamily import *
+from VCFFamily import VCFFamilyBase, VCFFamilyRecord
 from VCFImputable import VCFImputable
 from ProgenyImputerByOneParent import *
 from ProgenyImputer import *
@@ -17,11 +17,12 @@ from Map import *
 
 #################### VCFImputedAndUnknown ####################
 
-class VCFImputedAndUnknown(VCFImputable):
+class VCFImputedAndUnknown(VCFFamilyBase, VCFImputable):
 	def __init__(self, samples: list[str], records: list[VCFFamilyRecord],
 					ref_haps: list[list[int]], is_mat_imputed: bool,
-					map_: Map, vcf: VCFSmall):
-		VCFImputable.__init__(self, samples, vcf)
+					map_: Map, orig_vcf: VCFSmall):
+		VCFFamilyBase.__init__(self, samples, orig_vcf)
+		VCFImputable.__init__(self)
 		self.records: list[VCFFamilyRecord] = records
 		self.prog_imputer = ProgenyImputerByOneParent(records, ref_haps,
 														is_mat_imputed,

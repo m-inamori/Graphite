@@ -7,6 +7,7 @@ from VCF import VCFSmall
 from GenoRecord import GenoRecord
 from VCFGeno import VCFGenoBase, VCFGeno
 from VCFFamily import VCFFamilyRecord
+from VCFSelf import VCFSelfRecord
 from KnownFamily import KnownFamily
 from Genotype import Genotype
 from typing import Optional
@@ -65,6 +66,12 @@ def merge_family_records(phased_vcf: VCFGenoBase,
 						samples: list[str]) -> list[VCFFamilyRecord]:
 	genos = merge_records_core(phased_vcf, non_phased_vcf, samples)
 	return [ VCFFamilyRecord(pos, geno) for pos, geno in genos ]
+
+def merge_self_records(phased_vcf: VCFGenoBase,
+						non_phased_vcf: VCFGenoBase,
+						samples: list[str]) -> list[VCFSelfRecord]:
+	genos = merge_records_core(phased_vcf, non_phased_vcf, samples)
+	return [ VCFSelfRecord(pos, geno) for pos, geno in genos ]
 
 # phased_vcfのポジションでvcfに無いところはN/Aにする
 def expand_records(vcf: VCFGeno, phased_vcf: VCFGeno) -> list[GenoRecord]:

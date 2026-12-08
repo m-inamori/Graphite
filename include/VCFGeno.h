@@ -77,6 +77,7 @@ public:
 	std::vector<std::vector<int>> create_ref_haps() const;
 	
 	static VCFGeno *convert(const VCFSmall *vcf);
+	static VCFGeno *from_Base(const VCFGenoBase *vcf);
 	
 	// join VCFs in order of samples
 	static VCFGeno *join_core(const std::vector<const VCFGenoBase *>& vcfs,
@@ -86,6 +87,7 @@ public:
 													const STRVEC& samples);
 	static VCFGeno *join(const VCFGenoBase *vcf1, const VCFGenoBase *vcf2,
 														const STRVEC& samples);
+	static VCFGeno *merge(const VCFGenoBase *vcf1, const VCFGenoBase *vcf2);
 	
 	// Create a new VCF by obtaining the Genotypes of the parents from vcf1
 	// and the progenies from vcf2

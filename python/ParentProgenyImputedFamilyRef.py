@@ -10,12 +10,11 @@ from typing import Optional, Sequence
 from VCF import VCFSmall
 from VCFGeno import VCFGenoBase, VCFGeno
 from VCFFamily import VCFFamily, VCFFamilyRecord
-from VCFImputable import *
+from VCFImputable import VCFImputable
 from VCFOneParentProgenyImputedRef import VCFOneParentProgenyImputedRef
 from KnownFamily import KnownFamily
-from Map import *
+from Map import Map
 import RefCommon
-from Genotype import Genotype
 from OptionSmall import OptionSmall
 
 
@@ -63,7 +62,7 @@ def is_deep(record: VCFFamilyRecord, imputed_indices: list[int]) -> bool:
 def create_family_vcf(family: KnownFamily, records: list[VCFFamilyRecord],
 						num_families: int, ref_haps: list[list[int]],
 						imputed_indices: list[int], orig_vcf: VCFSmall,
-						op: OptionSmall) -> VCFImputable:
+						op: OptionSmall) -> VCFOneParentProgenyImputedRef:
 	vcf = VCFFamily(family.samples(), records, orig_vcf)
 	should_impute_mat = imputed_indices[0] == 1
 	deep_ids = [ i for i, r in enumerate(vcf.records)

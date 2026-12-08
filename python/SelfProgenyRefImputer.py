@@ -7,24 +7,22 @@ from __future__ import annotations
 from math import log
 from typing import List, Tuple, TypeVar
 
-from GenoRecord import GenoRecord
+from VCFSelf import VCFSelfRecord
 from VCFHMMRef import VCFHMMRef
 from Map import Map
 
 
 #################### SelfProgenyRefImputer ####################
 
-GR = TypeVar('GR', bound=GenoRecord)
-
 MIN_PROB = -1e300
 
-class SelfProgenyRefImputer(VCFHMMRef[GR]):
+class SelfProgenyRefImputer(VCFHMMRef[VCFSelfRecord]):
 	DP = List[Tuple[float, int]]	# (log of probability, prev h)
 	
-	def __init__(self, records: list[GR], map_: Map,
+	def __init__(self, records: list[VCFSelfRecord], map_: Map,
 								deep_ids: list[int], w: float):
 		VCFHMMRef.__init__(self, records, map_)
-		self.records: list[GR] = records
+		self.records: list[VCFSelfRecord] = records
 		self.deep_ids: list[int] = deep_ids
 		# crossover values
 		# 後代

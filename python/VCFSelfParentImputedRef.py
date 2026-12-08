@@ -4,23 +4,25 @@ from __future__ import annotations
 # VCFSelfParentImputedRef.py
 # 自殖で親がimputeされている
 
-from VCF import VCFSmall
-from VCFGeno import VCFGenoBase
 from GenoRecord import GenoRecord
-from VCFRefSelfFillable import VCFRefSelfFillable
+from VCF import VCFSmall
+from VCFSelf import VCFSelfBase, VCFSelfRecord
+from VCFImputable import VCFImputable
+from VCFRefFillable import VCFRefFillable
 from SelfProgenyRefImputer import SelfProgenyRefImputer
-from Map import *
+from Map import Map
 
 
 #################### VCFSelfParentImputedRef ####################
 
-class VCFSelfParentImputedRef(VCFRefSelfFillable):
-	def __init__(self, samples: list[str], records: list[GenoRecord],
-								map_: Map, deep_ids: list[int], vcf: VCFSmall):
-		VCFRefSelfFillable.__init__(self, samples, vcf)
+class VCFSelfParentImputedRef(VCFSelfBase, VCFImputable, VCFRefFillable):
+	def __init__(self, samples: list[str], records: list[VCFSelfRecord],
+							map_: Map, deep_ids: list[int], orig_vcf: VCFSmall):
+		VCFSelfBase.__init__(self, samples, orig_vcf)
+		VCFImputable.__init__(self)
+		VCFRefFillable.__init__(self, deep_ids)
 		self.records = records
 		self.imputer = SelfProgenyRefImputer(records, map_, deep_ids, 0.01)
-		self.set_deep_ids = set(deep_ids)
 	
 	##### virtual methods for VCFGenoBase #####
 	def __len__(self) -> int:
@@ -32,6 +34,10 @@ class VCFSelfParentImputedRef(VCFRefSelfFillable):
 	def get_records(self) -> list[GenoRecord]:
 		return [ r for r in self.records ]
 	
+	##### virtual methods for VCFSelfBase #####
+	def get_self_record(self, i: int) -> VCFSelfRecord:
+		return self.records[i]
+	
 	##### virtual methods for VCFImputable #####
 	def impute(self) -> None:
 		h_table = []
@@ -41,13 +47,6 @@ class VCFSelfParentImputedRef(VCFRefSelfFillable):
 		self.fill(h_table)
 	
 	##### virtual methods for VCFRefFillable #####
-	def is_deep(self, i: int) -> bool:
-		return i in self.set_deep_ids
-	
 	def fill_each(self, i: int, k: int, h_table: list[list[int]]) -> None:
 		for j in range(self.num_progenies()):
 			self.imputer.update_genotypes_each_marker(h_table[0][k], i, j)
-	
-	##### non-virtual methods #####
-	def num_progenies(self) -> int:
-		return len(self.samples) - 1

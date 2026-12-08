@@ -6,7 +6,8 @@ from __future__ import annotations
 
 from VCF import VCFSmall
 from GenoRecord import GenoRecord
-from VCFFamily import VCFFamilyRecord
+from VCFFamily import VCFFamilyBase, VCFFamilyRecord
+from VCFImputable import VCFImputable
 from VCFRefFillable import VCFRefFillable
 from ParentProgenyRefImputer import ParentProgenyRefImputer
 from Map import *
@@ -14,17 +15,18 @@ from Map import *
 
 #################### VCFOneParentImputedRef ####################
 
-class VCFOneParentImputedRef(VCFRefFillable):
+class VCFOneParentImputedRef(VCFFamilyBase, VCFImputable, VCFRefFillable):
 	def __init__(self, samples: list[str], records: list[VCFFamilyRecord],
 					ref_haps: list[list[int]], should_impute_mat: bool,
 					map_: Map, deep_ids: list[int], vcf: VCFSmall):
-		VCFRefFillable.__init__(self, samples, vcf)
+		VCFFamilyBase.__init__(self, samples, vcf)
+		VCFImputable.__init__(self)
+		VCFRefFillable.__init__(self, deep_ids)
 		self.records: list[VCFFamilyRecord] = records
 		self.imputer = ParentProgenyRefImputer(records, ref_haps,
 												should_impute_mat,
 												map_, deep_ids, 0.01)
 		self.should_impute_mat = should_impute_mat
-		self.set_deep_ids = set(deep_ids)
 	
 	##### virtual methods for VCFGenoBase #####
 	def __len__(self) -> int:
@@ -46,8 +48,5 @@ class VCFOneParentImputedRef(VCFRefFillable):
 		self.fill([hs])
 	
 	##### virtual methods for VCFRefFillable #####
-	def is_deep(self, i: int) -> bool:
-		return i in self.set_deep_ids
-	
 	def fill_each(self, i: int, k: int, h_table: list[list[int]]) -> None:
 		self.imputer.update_genotypes_each_marker(h_table[0][k], i)

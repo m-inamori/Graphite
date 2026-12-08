@@ -6,7 +6,8 @@ from __future__ import annotations
 
 from VCF import VCFSmall
 from GenoRecord import GenoRecord
-from VCFFamily import VCFFamilyRecord
+from VCFFamily import VCFFamilyBase, VCFFamilyRecord
+from VCFImputable import VCFImputable
 from VCFRefFillable import VCFRefFillable
 from RefImputerByParentProgeny import RefImputerByParentProgeny
 from Map import *
@@ -15,11 +16,14 @@ from Genotype import Genotype
 
 #################### VCFOneParentProgenyImputedRef ####################
 
-class VCFOneParentProgenyImputedRef(VCFRefFillable):
+class VCFOneParentProgenyImputedRef(VCFFamilyBase,
+									VCFImputable, VCFRefFillable):
 	def __init__(self, samples: list[str], records: list[VCFFamilyRecord],
 					ref_haps: list[list[int]], should_impute_mat: bool,
-					map_: Map, deep_ids: list[int], vcf: VCFSmall):
-		VCFRefFillable.__init__(self, samples, vcf)
+					map_: Map, deep_ids: list[int], orig_vcf: VCFSmall):
+		VCFFamilyBase.__init__(self, samples, orig_vcf)
+		VCFImputable.__init__(self)
+		VCFRefFillable.__init__(self, deep_ids)
 		self.records: list[VCFFamilyRecord] = records
 		self.imputer = RefImputerByParentProgeny(records, ref_haps,
 													should_impute_mat,

@@ -9,8 +9,9 @@ from __future__ import annotations
 from math import log
 from typing import List, Tuple
 
-from GenoRecord import GenoRecord
-from VCFHMMSelfRef import *
+from VCFSelf import VCFSelfRecord
+from VCFHMMSelfRef import VCFHMMSelfRef
+from Map import Map
 from Genotype import Genotype
 
 
@@ -18,13 +19,13 @@ from Genotype import Genotype
 
 MIN_PROB = -1e300
 
-class ProgenySelfRefImputer(VCFHMMSelfRef[GenoRecord]):
+class ProgenySelfRefImputer(VCFHMMSelfRef[VCFSelfRecord]):
 	DP = List[Tuple[float, int]]	# (log of probability, prev h)
 	
-	def __init__(self, records: list[GenoRecord],
+	def __init__(self, records: list[VCFSelfRecord],
 									map_: Map, w: float) -> None:
 		VCFHMMSelfRef.__init__(self, records, map_)
-		self.records: list[GenoRecord] = records
+		self.records: list[VCFSelfRecord] = records
 		# crossover values
 		# 後代
 		self.Cc = [ Map.Kosambi(self.dist(r1, r2))

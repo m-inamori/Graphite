@@ -3,18 +3,22 @@ from __future__ import annotations
 # coding: utf-8
 # VCFImputable.py
 
-from abc import abstractmethod
+from abc import ABC, abstractmethod
 
-from VCF import VCFSmall
-from VCFFamily import VCFFamilyBase
+from VCFGeno import VCFGenoBase
 
 
 #################### VCFImputable ####################
 
-class VCFImputable(VCFFamilyBase):
-	def __init__(self, samples: list[str], vcf: VCFSmall) -> None:
-		VCFFamilyBase.__init__(self, samples, vcf)
+class VCFImputable(ABC):
+	def __init__(self) -> None:
+		pass
 	
 	@abstractmethod
 	def impute(self) -> None:
 		pass
+
+class VCFPair:
+	def __init__(self, a: VCFImputable, b: VCFGenoBase):
+		self.imp = a
+		self.base = b

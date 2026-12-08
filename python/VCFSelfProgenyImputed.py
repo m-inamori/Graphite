@@ -7,22 +7,23 @@ from __future__ import annotations
 from VCF import VCFSmall
 from VCFGeno import VCFGenoBase
 from GenoRecord import GenoRecord
-from VCFSelfImputable import VCFSelfImputable
+from VCFSelf import VCFSelfBase, VCFSelfRecord
+from VCFImputable import VCFImputable
 from SelfParentImputer import SelfParentImputer
 from SelfProgenyImputer import SelfProgenyImputer
-from Map import *
+from Map import Map
 
 
 #################### VCFSelfProgenyImputed ####################
 
-class VCFSelfProgenyImputed(VCFSelfImputable, VCFMeasurable):
+class VCFSelfProgenyImputed(VCFSelfBase, VCFImputable):
 	def __init__(self, samples: list[str],
-						records: list[GenoRecord],
+						records: list[VCFSelfRecord],
 						ref_haps: list[list[int]],
-						ic: int, map_: Map, vcf: VCFSmall) -> None:
-		VCFSelfImputable.__init__(self, samples, vcf)
-		VCFMeasurable.__init__(self, map_)
-		self.records: list[GenoRecord] = records
+						ic: int, map_: Map, orig_vcf: VCFSmall):
+		VCFSelfBase.__init__(self, samples, orig_vcf)
+		VCFImputable.__init__(self)
+		self.records: list[VCFSelfRecord] = records
 		self.ic: int = ic	# index of imputed progeny
 		self.parent_imputer = SelfParentImputer(records, ref_haps,
 															ic, map_, 0.01)
@@ -36,15 +37,13 @@ class VCFSelfProgenyImputed(VCFSelfImputable, VCFMeasurable):
 		return self.records[i]
 	
 	def get_records(self) -> list[GenoRecord]:
-		return self.records
+		return [ r for r in self.records ]
 	
-	##### non-virtual methods #####
-	def get_samples(self) -> list[str]:
-		return self.samples
+	##### virtual methods for VCFSelfBase #####
+	def get_self_record(self, i: int) -> VCFSelfRecord:
+		return self.records[i]
 	
-	def num_progenies(self) -> int:
-		return len(self.get_samples()) - 1
-	
+	##### virtual methods for VCFImputable #####
 	def impute(self) -> None:
 		self.parent_imputer.impute()
 		for iprog in range(self.num_progenies()):

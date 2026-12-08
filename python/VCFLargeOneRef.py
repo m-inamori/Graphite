@@ -11,26 +11,29 @@ from typing import List, Tuple, Optional, IO, Dict, Iterator, Sequence
 from VCF import VCFSmall
 from VCFGeno import VCFGenoBase, VCFGeno
 from GenoRecord import GenoRecord
-from VCFFamily import *
+from VCFFamily import VCFFamilyRecord, VCFFamilyBase
+from VCFImputable import VCFImputable
 from VCFRefFillable import VCFRefFillable
-from ParentRefImputer import *
-from ProgenyRefImputer import *
-from Map import *
+from ParentRefImputer import ParentRefImputer
+from ProgenyRefImputer import ProgenyRefImputer
+from Map import Map
 from Genotype import Genotype
 
 
 #################### VCFLargeOneRef ####################
 
-class VCFLargeOneRef(VCFRefFillable):
+class VCFLargeOneRef(VCFFamilyBase, VCFImputable, VCFRefFillable):
 	def __init__(self, samples: list[str], records: list[VCFFamilyRecord],
 								map_: Map, is_mat_ref: bool,
 								ref_haps: list[list[int]],
 								deep_ids: list[int], orig_vcf: VCFSmall):
-		VCFRefFillable.__init__(self, samples, orig_vcf)
+		VCFFamilyBase.__init__(self, samples, orig_vcf)
+		VCFImputable.__init__(self)
+		VCFRefFillable.__init__(self, deep_ids)
 		self.records: list[VCFFamilyRecord] = records
 		self.is_mat_ref: bool = is_mat_ref
 		self.parent_imputer = ParentRefImputer(records, is_mat_ref, ref_haps,
-													map_, deep_ids, 0.01)
+														map_, deep_ids, 0.01)
 		self.prog_imputer = ProgenyRefImputer(records, map_, deep_ids, 0.01)
 		self.set_deep_ids = set(deep_ids)
 	
@@ -65,14 +68,3 @@ class VCFLargeOneRef(VCFRefFillable):
 		for j in range(self.num_progenies()):
 			self.prog_imputer.update_genotypes_each_marker(
 												h_table[j+1][k], i, j)
-	
-	##### non-virtual methods #####
-	def ref_allele(self, h: int, i: int) -> int:
-		return self.parent_imputer.ref_haps[h][i]
-	
-	def gt_from_ref(self, i: int, h1: int, h2: int) -> int:
-		return Genotype.from_alleles(self.ref_allele(h1, i),
-									 self.ref_allele(h2, i))
-	
-	def is_deep(self, i: int) -> bool:
-		return i in self.set_deep_ids

@@ -8,20 +8,23 @@ from __future__ import annotations
 from VCF import VCFSmall
 from VCFGeno import VCFGenoBase
 from GenoRecord import GenoRecord
-from VCFFamily import *
+from VCFFamily import VCFFamilyBase, VCFFamilyRecord
+from VCFImputable import VCFImputable
 from VCFRefFillable import VCFRefFillable
 from ProgenyRefImputerByOneParent import ProgenyRefImputerByOneParent
-from ProgenyImputer import *
+from ProgenyImputer import ProgenyImputer
 from Map import *
 
 
 #################### VCFImputedAndUnknownRef ####################
 
-class VCFImputedAndUnknownRef(VCFRefFillable):
+class VCFImputedAndUnknownRef(VCFFamilyBase, VCFImputable, VCFRefFillable):
 	def __init__(self, samples: list[str], records: list[VCFFamilyRecord],
 					ref_haps: list[list[int]], is_mat_imputed: bool,
-					map_: Map, deep_ids: list[int], vcf: VCFSmall):
-		VCFRefFillable.__init__(self, samples, vcf)
+					map_: Map, deep_ids: list[int], orig_vcf: VCFSmall):
+		VCFFamilyBase.__init__(self, samples, orig_vcf)
+		VCFImputable.__init__(self)
+		VCFRefFillable.__init__(self, deep_ids)
 		self.records: list[VCFFamilyRecord] = records
 		self.imputer = ProgenyRefImputerByOneParent(records, ref_haps,
 														is_mat_imputed,

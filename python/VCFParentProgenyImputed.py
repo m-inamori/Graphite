@@ -6,23 +6,21 @@ from __future__ import annotations
 # まず片親
 
 from VCF import VCFSmall
-from VCFGeno import VCFGenoBase
 from GenoRecord import GenoRecord
-from VCFFamily import *
+from VCFFamily import VCFFamilyBase, VCFFamilyRecord
 from VCFImputable import VCFImputable
-from ProgenyImputerByOneParent import *
-from ParentImputerByProgeny import *
-from ProgenyImputer import *
-from Map import *
+from ParentImputerByProgeny import ParentImputerByProgeny
+from Map import Map
 
 
 #################### VCFParentProgenyImputed ####################
 
-class VCFParentProgenyImputed(VCFImputable):
+class VCFParentProgenyImputed(VCFFamilyBase, VCFImputable):
 	def __init__(self, samples: list[str], records: list[VCFFamilyRecord],
 					ref_haps: list[list[int]], should_impute_mat: bool,
-					map_: Map, vcf: VCFSmall):
-		VCFImputable.__init__(self, samples, vcf)
+					map_: Map, orig_vcf: VCFSmall):
+		VCFFamilyBase.__init__(self, samples, orig_vcf)
+		VCFImputable.__init__(self)
 		self.records: list[VCFFamilyRecord] = records
 		self.imputer = ParentImputerByProgeny(records, ref_haps,
 														should_impute_mat,

@@ -5,15 +5,14 @@ from __future__ import annotations
 # ヘテロ親がimputeされているヘテロ×ホモファミリー
 
 from collections import defaultdict, Counter
-from typing import List, Tuple, Optional, IO, Dict, Iterator, Sequence
 
 from VCF import VCFSmall
 from GenoRecord import GenoRecord
 from VCFFillableRecord import VCFFillableRecord
-from VCFFamily import *
-from VCFImputable import *
-from Map import *
-from ClassifyRecord import FillType
+from VCFGeno import VCFGenoBase
+from VCFFamily import VCFFamilyBase, VCFFamilyRecord
+from VCFImputable import VCFImputable
+from Map import Map, VCFMeasurable
 from Genotype import Genotype
 import Imputer
 from option import *
@@ -21,11 +20,12 @@ from option import *
 
 #################### VCFImpHeteroHomo ####################
 
-class VCFImpHeteroHomo(VCFImputable, VCFMeasurable):
+class VCFImpHeteroHomo(VCFFamilyBase, VCFImputable, VCFMeasurable):
 	def __init__(self, samples: list[str],
 						records: list[VCFFillableRecord],
-						is_mat_hetero: bool, map_: Map, vcf: VCFSmall):
-		VCFImputable.__init__(self, samples, vcf)
+						is_mat_hetero: bool, map_: Map, orig_vcf: VCFSmall):
+		VCFFamilyBase.__init__(self, samples, orig_vcf)
+		VCFImputable.__init__(self)
 		VCFMeasurable.__init__(self, map_)
 		self.records: list[VCFFillableRecord] = records
 		self.is_mat_hetero: bool = is_mat_hetero

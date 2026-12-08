@@ -20,25 +20,23 @@ from OptionSmall import OptionSmall
 #################### OneKnownFamily ####################
 
 # HMMにrefを使っても計算量が十分に小さいか
-def is_small(ref_haps: list[list[int]], L: int, op: OptionSmall) -> bool:
-	M = len(ref_haps[0])				# マーカー数
-	NH = len(ref_haps)
+def is_small(NH: int, M: int, L: int, op: OptionSmall) -> bool:
 	R = NH**2 * (2*NH - 1) / op.precision_ratio
 	return R * M < 10**8 and R < 10**5 and L * R * M < 10**9
 
 # is_smallが通るギリギリのNHを求める
-def compute_upper_NH(family: Family, M: int, L: int, op: OptionSmall) -> int:
+def compute_upper_NH(M: int, L: int, op: OptionSmall) -> int:
 	for NH in count(2):
-		R = NH**2 * (2*NH - 1) / op.precision_ratio
-		if not (R * M < 10**8 and R < 10**5 and L * R * M < 10**9):
-			break
-	return NH - 1
+		if not is_small(NH, M, L, op):
+			return NH - 1
+	return 1	# dummy
 
 def create_family_vcf(family: KnownFamily, records: list[VCFFamilyRecord],
-					num_families: int, ref_haps: list[list[int]],
-					vcf: VCFSmall, op: OptionSmall) -> Optional[VCFImputable]:
-	NH = compute_upper_NH(family, len(vcf), num_families, op)
-	if is_small(ref_haps, num_families, op):
+						num_families: int, ref_haps: list[list[int]],
+						vcf: VCFSmall, op: OptionSmall
+											) -> Optional[VCFOneParentKnown]:
+	NH = compute_upper_NH(len(vcf), num_families, op)
+	if is_small(len(ref_haps), len(ref_haps[0]), num_families, op):
 		return VCFOneParentKnown(family.samples(), records, ref_haps,
 											family.mat_known, op.map, vcf)
 	elif NH >= 10:

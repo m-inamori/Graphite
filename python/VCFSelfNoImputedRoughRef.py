@@ -4,24 +4,27 @@ from __future__ import annotations
 # VCFSelfNoImputedRoughRef.py
 # 自殖でimputedなサンプルが一つもない
 
-from VCF import VCFSmall
-from VCFGeno import VCFGenoBase
-from VCFRefSelfFillable import VCFRefSelfFillable
 from GenoRecord import GenoRecord
-from SelfParentRefImputerLessImputed import *
-from SelfProgenyRefImputer import *
-from Map import *
+from VCF import VCFSmall
+from VCFSelf import VCFSelfBase, VCFSelfRecord
+from VCFImputable import VCFImputable
+from VCFRefFillable import VCFRefFillable
+from SelfParentRefImputerLessImputed import SelfParentRefImputerLessImputed
+from SelfProgenyRefImputer import SelfProgenyRefImputer
+from Map import Map
 
 
 #################### VCFSelfNoImputedRoughRef ####################
 
-class VCFSelfNoImputedRoughRef(VCFRefSelfFillable):
+class VCFSelfNoImputedRoughRef(VCFSelfBase, VCFImputable, VCFRefFillable):
 	def __init__(self, samples: list[str],
-						records: list[GenoRecord],
+						records: list[VCFSelfRecord],
 						ref_haps: list[list[int]],
-						map_: Map, deep_ids: list[int], vcf: VCFSmall):
-		VCFRefSelfFillable.__init__(self, samples, vcf)
-		self.records: list[GenoRecord] = records
+						map_: Map, deep_ids: list[int], orig_vcf: VCFSmall):
+		VCFSelfBase.__init__(self, samples, orig_vcf)
+		VCFImputable.__init__(self)
+		VCFRefFillable.__init__(self, deep_ids)
+		self.records: list[VCFSelfRecord] = records
 		self.parent_imputer = SelfParentRefImputerLessImputed(records,
 																ref_haps, map_,
 																deep_ids, 0.01)
@@ -36,9 +39,13 @@ class VCFSelfNoImputedRoughRef(VCFRefSelfFillable):
 		return self.records[i]
 	
 	def get_records(self) -> list[GenoRecord]:
-		return self.records
+		return [ r for r in self.records ]
 	
-	##### virtual methods for VCFSelfImputable #####
+	##### virtual methods for VCFSelfBase #####
+	def get_self_record(self, i: int) -> VCFSelfRecord:
+		return self.records[i]
+	
+	##### virtual methods for VCFImputable #####
 	def impute(self) -> None:
 		h_table = []
 		hs_parent = self.parent_imputer.impute()

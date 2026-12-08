@@ -9,7 +9,7 @@ from typing import Optional, Sequence
 from VCF import VCFSmall
 from VCFGeno import VCFGenoBase, VCFGeno
 from VCFFamily import *
-from VCFImputable import VCFImputable
+from VCFImputable import VCFImputable, VCFPair
 from VCFOneParentImputed import VCFOneParentImputed
 from VCFOneParentImputedRough import VCFOneParentImputedRough
 from VCFOneParentImputedFast import VCFOneParentImputedFast
@@ -49,25 +49,29 @@ def compute_upper_NH(family: Family, M: int, L: int, op: OptionSmall) -> int:
 def create_family_vcf(family: Family, records: list[VCFFamilyRecord],
 								should_impute_mat: bool, num_families: int,
 								ref_haps: list[list[int]],
-								vcf: VCFSmall, op: OptionSmall) -> VCFImputable:
+								vcf: VCFSmall, op: OptionSmall) -> VCFPair:
 	NH = compute_upper_NH(family, len(vcf), num_families, op)
 	if is_small(family, ref_haps, num_families, op):
-		return VCFOneParentImputed(family.samples(), records, ref_haps,
+		vcf1 = VCFOneParentImputed(family.samples(), records, ref_haps,
 											should_impute_mat, op.map, vcf)
+		return VCFPair(vcf1, vcf1)
 	elif is_small_ref(ref_haps, num_families, op):
-		return VCFOneParentImputedRough(family.samples(), records, ref_haps,
+		vcf2 = VCFOneParentImputedRough(family.samples(), records, ref_haps,
 												should_impute_mat, op.map, vcf)
+		return VCFPair(vcf2, vcf2)
 	elif NH >= 10:
 		NH3 = min(20, NH)
 		col = 0 if should_impute_mat else 1
 		gts = [ r.geno[col] for r in records ]
 		filtered_ref_haps = filter_haplotypes(ref_haps, gts, NH3)
-		return VCFOneParentImputedRough(family.samples(), records,
+		vcf3 = VCFOneParentImputedRough(family.samples(), records,
 											filtered_ref_haps,
 											should_impute_mat, op.map, vcf)
+		return VCFPair(vcf3, vcf3)
 	else:
-		return VCFOneParentImputedFast(family.samples(), records,
+		vcf4 = VCFOneParentImputedFast(family.samples(), records,
 											should_impute_mat, op.map, vcf)
+		return VCFPair(vcf4, vcf4)
 
 def impute(orig_vcf: VCFSmall, imputed_vcf: VCFGeno,
 									ref_haps: list[list[int]],
@@ -75,13 +79,15 @@ def impute(orig_vcf: VCFSmall, imputed_vcf: VCFGeno,
 									non_imputed_parents: list[str],
 									op: OptionSmall) -> Optional[VCFGenoBase]:
 	vcfs: list[VCFImputable] = []
+	vcfs_base: list[VCFGenoBase] = []
 	for family in families:
 		vcf_family = VCFFamily.create_by_two_vcfs(imputed_vcf,
 													orig_vcf, family.samples())
 		should_impute_mat = vcf_family.mat() in non_imputed_parents
-		vcf = create_family_vcf(family, vcf_family.records, should_impute_mat,
+		pair = create_family_vcf(family, vcf_family.records, should_impute_mat,
 										len(families), ref_haps, orig_vcf, op)
-		vcfs.append(vcf)
+		vcfs.append(pair.imp)
+		vcfs_base.append(pair.base)
 	
 	if not vcfs:
 		return None
@@ -91,7 +97,6 @@ def impute(orig_vcf: VCFSmall, imputed_vcf: VCFGeno,
 	
 	print("%d families whose one parent is imputed and the other parent is"
 									" known have been imputed." % len(vcfs))
-	vcfs_base: list[VCFGenoBase] = [ vcf for vcf in vcfs ]
 	new_vcf = VCFGeno.join(vcfs_base, orig_vcf.samples)
 	return new_vcf
 

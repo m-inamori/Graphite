@@ -4,16 +4,16 @@ from __future__ import annotations
 # VCFHeteroImpHomo.py
 # phasingされている方がホモのヘテロ×ホモファミリー
 
-from collections import defaultdict, Counter
+from itertools import count
 from typing import Iterator
 
 from VCF import VCFSmall
 from GenoRecord import GenoRecord
-from VCFFamily import *
+from VCFFamily import VCFFamilyBase, VCFFamilyRecord
 from VCFFillable import *
 from VCFImputable import VCFImputable
 from VCFFillableRecord import VCFFillableRecord
-from Map import *
+from Map import Map
 from Genotype import Genotype
 import ClassifyRecord
 import Imputer
@@ -84,11 +84,12 @@ class Value:
 
 #################### VCFHeteroImpHomo ####################
 
-class VCFHeteroImpHomo(VCFImputable):
+class VCFHeteroImpHomo(VCFFamilyBase, VCFImputable):
 	def __init__(self, samples: list[str],
 						records: list[VCFFillableRecord],
-						is_mat_hetero: bool, map_: Map, vcf: VCFSmall):
-		VCFImputable.__init__(self, samples, vcf)
+						is_mat_hetero: bool, map_: Map, orig_vcf: VCFSmall):
+		VCFFamilyBase.__init__(self, samples, orig_vcf)
+		VCFImputable.__init__(self)
 		self.records: list[VCFFillableRecord] = records
 		self.is_mat_hetero: bool = is_mat_hetero
 		self.gmap: Map = map_

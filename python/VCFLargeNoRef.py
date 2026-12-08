@@ -7,7 +7,8 @@ from __future__ import annotations
 from VCF import VCFSmall
 from GenoRecord import GenoRecord
 from VCFGeno import VCFGenoBase, VCFGeno
-from VCFFamily import *
+from VCFFamily import VCFFamilyBase, VCFFamilyRecord
+from VCFImputable import VCFImputable
 from VCFRefFillable import VCFRefFillable
 from ParentNoRefImputer import *
 from ParentRefImputer import *
@@ -18,11 +19,13 @@ from Genotype import Genotype
 
 #################### VCFLargeNoRef ####################
 
-class VCFLargeNoRef(VCFRefFillable):
+class VCFLargeNoRef(VCFFamilyBase, VCFImputable, VCFRefFillable):
 	def __init__(self, samples: list[str], records: list[VCFFamilyRecord],
 									map_: Map, ref_haps: list[list[int]],
 									deep_ids: list[int], orig_vcf: VCFSmall):
-		VCFRefFillable.__init__(self, samples, orig_vcf)
+		VCFFamilyBase.__init__(self, samples, orig_vcf)
+		VCFImputable.__init__(self)
+		VCFRefFillable.__init__(self, deep_ids)
 		self.records: list[VCFFamilyRecord] = records
 		self.mat_imputer = ParentNoRefImputer(records, map_, True,
 												ref_haps, deep_ids, 0.01)

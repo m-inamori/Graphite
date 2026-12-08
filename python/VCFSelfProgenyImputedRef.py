@@ -5,23 +5,25 @@ from __future__ import annotations
 # 自殖で後代の一部がimputeされている
 
 from VCF import VCFSmall
-from VCFGeno import VCFGenoBase
+from VCFSelf import VCFSelfBase, VCFSelfRecord
 from GenoRecord import GenoRecord
-from VCFSelfImputable import VCFSelfImputable
+from VCFImputable import VCFImputable
+from VCFRefFillable import VCFRefFillable
 from SelfParentRefImputer import SelfParentRefImputer
 from SelfProgenyRefImputer import SelfProgenyRefImputer
-from VCFRefSelfFillable import VCFRefSelfFillable
 from Map import Map
 
 
 #################### VCFSelfProgenyImputedRef ####################
 
-class VCFSelfProgenyImputedRef(VCFRefSelfFillable):
-	def __init__(self, samples: list[str],
-						records: list[GenoRecord], ref_haps: list[list[int]],
-						ic: int, map_: Map, deep_ids: list[int], vcf: VCFSmall):
-		VCFRefSelfFillable.__init__(self, samples, vcf)
-		self.records: list[GenoRecord] = records
+class VCFSelfProgenyImputedRef(VCFSelfBase, VCFImputable, VCFRefFillable):
+	def __init__(self, samples: list[str], records: list[VCFSelfRecord],
+					ref_haps: list[list[int]], ic: int,
+					map_: Map, deep_ids: list[int], orig_vcf: VCFSmall):
+		VCFSelfBase.__init__(self, samples, orig_vcf)
+		VCFImputable.__init__(self)
+		VCFRefFillable.__init__(self, deep_ids)
+		self.records: list[VCFSelfRecord] = records
 		self.ic: int = ic	# index of imputed progeny
 		self.parent_imputer = SelfParentRefImputer(records, ref_haps,
 													ic, map_, deep_ids, 0.01)
@@ -36,14 +38,11 @@ class VCFSelfProgenyImputedRef(VCFRefSelfFillable):
 		return self.records[i]
 	
 	def get_records(self) -> list[GenoRecord]:
-		return self.records
+		return [ r for r in self.records ]
 	
-	##### non-virtual methods #####
-	def get_samples(self) -> list[str]:
-		return self.samples
-	
-	def num_progenies(self) -> int:
-		return len(self.get_samples()) - 1
+	##### virtual methods for VCFSelfBase #####
+	def get_self_record(self, i: int) -> VCFSelfRecord:
+		return self.records[i]
 	
 	##### virtual methods for VCFImputable #####
 	def impute(self) -> None:
@@ -57,9 +56,6 @@ class VCFSelfProgenyImputedRef(VCFRefSelfFillable):
 		self.fill(h_table)
 	
 	##### virtual methods for VCFRefFillable #####
-	def is_deep(self, i: int) -> bool:
-		return i in self.set_deep_ids
-	
 	def fill_each(self, i: int, k: int, h_table: list[list[int]]) -> None:
 		self.parent_imputer.update_genotypes_each_marker(h_table[0][k], i)
 		for iprog in range(self.num_progenies()):

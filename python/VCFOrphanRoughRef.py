@@ -5,27 +5,22 @@ from __future__ import annotations
 # 孤立したサンプルを集めたVCF
 # サンプルごとにリファレンスハプロタイプを切り替える
 
-from typing import List, Tuple
-
 from VCF import VCFSmall
-from VCFGeno import VCFGenoBase
 from GenoRecord import GenoRecord
-from VCFFamily import *
-from OrphanRefImputer import *
-from VCFRefSelfFillable import VCFRefSelfFillable
+from VCFGeno import VCFGenoBase
+from VCFRefFillable import VCFRefFillable
+from OrphanRefImputer import OrphanRefImputer
 from Map import Map
 
 
 #################### VCFOrphanRoughRef ####################
 
-DP = List[Tuple[float, int]]	# (log of probability, prev h)
-MIN_PROB = -1e300
-
-class VCFOrphanRoughRef(VCFRefSelfFillable):
+class VCFOrphanRoughRef(VCFGenoBase, VCFRefFillable):
 	def __init__(self, samples: list[str], records: list[GenoRecord],
 						ref_haps_table: list[list[list[int]]],
-						map_: Map, deep_ids: list[int], vcf: VCFSmall):
-		VCFRefSelfFillable.__init__(self, samples, vcf)
+						map_: Map, deep_ids: list[int], orig_vcf: VCFSmall):
+		VCFGenoBase.__init__(self, samples, orig_vcf)
+		VCFRefFillable.__init__(self, deep_ids)
 		self.imputers = [ OrphanRefImputer(records, ref_haps, map_,
 														deep_ids, 0.01)
 												for ref_haps in ref_haps_table ]
@@ -42,17 +37,6 @@ class VCFOrphanRoughRef(VCFRefSelfFillable):
 	def get_records(self) -> list[GenoRecord]:
 		return self.records
 	
-	##### non-virtual methods #####
-	def get_samples(self) -> list[str]:
-		return self.samples
-	
-	def impute(self) -> None:
-		h_table = []
-		for i in range(self.num_samples()):
-			hs = self.imputers[i].impute(i)
-			h_table.append(hs)
-		self.fill(h_table)
-	
 	##### virtual methods for VCFRefFillable #####
 	def is_deep(self, i: int) -> bool:
 		return i in self.set_deep_ids
@@ -60,3 +44,11 @@ class VCFOrphanRoughRef(VCFRefSelfFillable):
 	def fill_each(self, i: int, k: int, h_table: list[list[int]]) -> None:
 		for j in range(len(self.samples)):
 			self.imputers[j].update_genotypes_each_marker(h_table[j][k], i, j)
+	
+	##### non-virtual methods #####
+	def impute(self) -> None:
+		h_table = []
+		for i in range(self.num_samples()):
+			hs = self.imputers[i].impute(i)
+			h_table.append(hs)
+		self.fill(h_table)

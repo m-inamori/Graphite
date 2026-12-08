@@ -9,10 +9,10 @@ from typing import Optional
 
 from VCF import VCFSmall
 from VCFGeno import VCFGenoBase, VCFGeno
-from VCFSelfImputable import VCFSelfImputable
+from VCFSelf import VCFSelfRecord
+from VCFImputable import VCFImputable, VCFPair
 from VCFSelfNoImputedRef import VCFSelfNoImputedRef
 from VCFSelfNoImputedRoughRef import VCFSelfNoImputedRoughRef
-from GenoRecord import GenoRecord
 import RefCommon
 from ReferenceHaplotype import filter_haplotypes
 from pedigree import Family
@@ -22,7 +22,7 @@ from OptionSmall import OptionSmall
 
 #################### SelfNonImputedFamilyRef ####################
 
-def is_deep(record: GenoRecord) -> bool:
+def is_deep(record: VCFSelfRecord) -> bool:
 	return any(not record.is_NA(i) for i in range(len(record.geno)))
 
 def is_small(samples: list[str], NH: int,
@@ -44,46 +44,50 @@ def compute_upper_NH(DM: int, L: int, op: OptionSmall) -> int:
 	return NH - 1
 
 def create_family_vcf(samples: list[str],
-						records: list[GenoRecord],
+						records: list[VCFSelfRecord],
 						num_families: int,
 						ref_haps: list[list[int]],
 						vcf: VCFSmall,
-						op: OptionSmall) -> Optional[VCFSelfImputable]:
+						op: OptionSmall) -> VCFPair:
 	deep_ids = [ i for i, r in enumerate(records) if is_deep(r) ]
 	NH = compute_upper_NH(len(deep_ids), num_families, op)
 	if is_small(samples, len(ref_haps), len(deep_ids), num_families, op):
-		return VCFSelfNoImputedRef(samples, records, ref_haps,
+		vcf1 = VCFSelfNoImputedRef(samples, records, ref_haps,
 											op.map, deep_ids, vcf)
+		return VCFPair(vcf1, vcf1)
 	elif is_small_ref(len(ref_haps), len(deep_ids), num_families, op):
-		return VCFSelfNoImputedRoughRef(samples, records, ref_haps,
+		vcf2 = VCFSelfNoImputedRoughRef(samples, records, ref_haps,
 											op.map, deep_ids, vcf)
-	elif NH >= 10:
-		NH3 = min(20, NH)
+		return VCFPair(vcf2, vcf2)
+	else:
+		NH3 = min(20, max(10, NH))	# 10以上20以下
 		gts = [ r.geno[0] for r in records ]
 		filtered_ref_haps = filter_haplotypes(ref_haps, gts, NH3)
-		return VCFSelfNoImputedRoughRef(samples, records, filtered_ref_haps,
+		vcf3 = VCFSelfNoImputedRoughRef(samples, records, filtered_ref_haps,
 														op.map, deep_ids, vcf)
-	else:
-		return None
+		return VCFPair(vcf3, vcf3)
 
 def impute(orig_vcf: VCFSmall, phased_vcf: VCFGeno, ref_haps: list[list[int]],
 										families: list[KnownFamily],
 										op: OptionSmall) -> Optional[VCFGeno]:
-	vcfs: list[VCFGenoBase] = []
+	vcfs: list[VCFImputable] = []
+	vcfs_base: list[VCFGenoBase] = []
 	for family in families:
 		samples = [family.mat] + family.progenies
 		vcf = VCFGeno.extract_samples(samples, orig_vcf);
-		records = RefCommon.merge_records(phased_vcf, vcf, samples)
-		vcf1 = create_family_vcf(samples, records, len(families),
+		records = RefCommon.merge_self_records(phased_vcf, vcf, samples)
+		pair = create_family_vcf(samples, records, len(families),
 												ref_haps, orig_vcf, op)
-		if vcf1 is not None:
-			vcf1.impute()
-			vcfs.append(vcf1)
+		vcfs.append(pair.imp)
+		vcfs_base.append(pair.base)
 	
 	if not vcfs:
 		return None
 	
-	new_vcf = VCFGeno.join(vcfs, orig_vcf.samples)
+	for vcf1 in vcfs:
+		vcf1.impute()
+	
+	new_vcf = VCFGeno.join(vcfs_base, orig_vcf.samples)
 	
 	print("%d self families have been imputed." % len(families))
 	return new_vcf

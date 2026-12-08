@@ -4,30 +4,24 @@ from __future__ import annotations
 # VCFOrphanRef.py
 # 孤立したサンプルを集めたVCF
 
-from typing import List, Tuple
-
+from GenoRecord import GenoRecord
 from VCF import VCFSmall
 from VCFGeno import VCFGenoBase
-from GenoRecord import GenoRecord
-from VCFFamily import *
+from VCFRefFillable import VCFRefFillable
 from OrphanRefImputer import OrphanRefImputer
-from VCFRefSelfFillable import VCFRefSelfFillable
 from Map import Map
 
 
 #################### VCFOrphanRef ####################
 
-DP = List[Tuple[float, int]]	# (log of probability, prev h)
-MIN_PROB = -1e300
-
-class VCFOrphanRef(VCFRefSelfFillable):
+class VCFOrphanRef(VCFGenoBase, VCFRefFillable):
 	def __init__(self, samples: list[str], records: list[GenoRecord],
 								ref_haps: list[list[int]], map_: Map,
-								deep_ids: list[int], vcf: VCFSmall):
-		VCFRefSelfFillable.__init__(self, samples, vcf)
+								deep_ids: list[int], orig_vcf: VCFSmall):
+		VCFGenoBase.__init__(self, samples, orig_vcf)
+		VCFRefFillable.__init__(self, deep_ids)
 		self.records: list[GenoRecord] = records
 		self.imputer = OrphanRefImputer(records, ref_haps, map_, deep_ids, 0.01)
-		self.set_deep_ids = set(deep_ids)
 	
 	##### virtual methods for VCFGenoBase #####
 	def __len__(self) -> int:
@@ -40,9 +34,6 @@ class VCFOrphanRef(VCFRefSelfFillable):
 		return self.records
 	
 	##### non-virtual methods #####
-	def get_samples(self) -> list[str]:
-		return self.samples
-	
 	def impute(self) -> None:
 		h_table = []
 		for i in range(self.num_samples()):
@@ -51,9 +42,6 @@ class VCFOrphanRef(VCFRefSelfFillable):
 		self.fill(h_table)
 	
 	##### virtual methods for VCFRefFillable #####
-	def is_deep(self, i: int) -> bool:
-		return i in self.set_deep_ids
-	
 	def fill_each(self, i: int, k: int, h_table: list[list[int]]) -> None:
 		for j in range(len(self.samples)):
 			h = h_table[j][k]

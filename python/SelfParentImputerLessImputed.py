@@ -8,7 +8,9 @@ from math import log
 from typing import List, Tuple
 
 from GenoRecord import GenoRecord
-from VCFHMM import *
+from VCFSelf import VCFSelfRecord
+from VCFHMM import VCFHMM
+from Map import Map
 from Genotype import Genotype
 
 
@@ -16,14 +18,14 @@ from Genotype import Genotype
 
 MIN_PROB = -1e300
 
-class SelfParentImputerLessImputed(VCFHMM[GenoRecord]):
+class SelfParentImputerLessImputed(VCFHMM[VCFSelfRecord]):
 	DP = List[Tuple[float, int]]	# (log of probability, prev h)
 	
-	def __init__(self, records: list[GenoRecord],
+	def __init__(self, records: list[VCFSelfRecord],
 							ref_haps: list[list[int]],
 							map_: Map, w: float) -> None:
 		VCFHMM.__init__(self, records, map_)
-		self.records: list[GenoRecord] = records
+		self.records: list[VCFSelfRecord] = records
 		self.ref_haps = ref_haps
 		self.prev_h_table = self.collect_possible_previous_hidden_states()
 		self.Epc = self.calc_Epc(w)
@@ -36,10 +38,10 @@ class SelfParentImputerLessImputed(VCFHMM[GenoRecord]):
 	# 親と後代のnon-phased genotypeからの後代の排出確率
 	def calc_Epc(self, w: float) -> list[list[float]]:
 		E1: list[list[float]] = [
-				[ 1.0-w*2,  w/2,       w/2,    w ],
+				[ 1.0-w*2,	w/2,	   w/2,    w ],
 				[ 0.25-w/4, 0.5-w/2, 0.25-w/4, w ],
 				[ 0.25-w/4, 0.5-w/2, 0.25-w/4, w ],
-				[ w/2,      w/2,     1.0-w*2,  w ]
+				[ w/2,		w/2,	 1.0-w*2,  w ]
 		]
 		E = [ [ log(p) for p in v ] for v in E1 ]
 		return E

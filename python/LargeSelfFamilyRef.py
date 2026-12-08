@@ -14,12 +14,11 @@ from pedigree import PedigreeTable, Family
 from KnownFamily import KnownFamily
 from GenoRecord import GenoRecord
 from VCFGeno import VCFGenoBase, VCFGeno
-from VCFSelfImputable import *
+from VCFImputable import VCFImputable
 from VCFSelfParentImputed import VCFSelfParentImputed
 from VCFSelfProgenyImputed import VCFSelfProgenyImputed
-from VCFSelfImputable import *
 import RefCommon
-from Map import *
+from Map import Map
 from option import *
 from Genotype import Genotype
 from common import *
@@ -38,7 +37,7 @@ def create_parent_phased_vcf(family: KnownFamily, orig_vcf: VCFSmall,
 	
 	samples = [family.mat] + [ family.samples()[i] for i in prog_ids ]
 	vcf_progs = VCFGeno.extract_samples(samples[1:], orig_vcf)
-	records = RefCommon.merge_records(phased_vcf, vcf_progs, samples)
+	records = RefCommon.merge_self_records(phased_vcf, vcf_progs, samples)
 	return VCFSelfParentImputed(samples, records, gmap, phased_vcf.vcf)
 
 def create_progeny_phased_vcf(family: KnownFamily, orig_vcf: VCFSmall,
@@ -55,7 +54,7 @@ def create_progeny_phased_vcf(family: KnownFamily, orig_vcf: VCFSmall,
 	non_phased_samples = [ s for s in samples if s != phased_sample ]
 	
 	non_phased_vcf = VCFGeno.extract_samples(non_phased_samples, orig_vcf)
-	records = RefCommon.merge_records(phased_vcf, non_phased_vcf, samples)
+	records = RefCommon.merge_self_records(phased_vcf, non_phased_vcf, samples)
 	ref_haps = ref_vcf.create_ref_haps()
 	return VCFSelfProgenyImputed(samples, records, ref_haps,
 										prog_ids[0], gmap, phased_vcf.vcf)
@@ -70,7 +69,8 @@ def impute(families: list[KnownFamily], orig_vcf: VCFSmall,
 	# 今までimputeしたVCFとリファレンスを合わせてphasedという
 	phased_vcf = VCFGeno.merge(merged_vcf, ref_vcf)
 	
-	vcfs: list[VCFGenoBase] = []
+	vcfs: list[VCFImputable] = []
+	vcfs_base: list[VCFGenoBase] = []
 	set_phased = set(phased_vcf.samples)
 	for family in families:
 		if family.mat in set_phased:
@@ -78,21 +78,23 @@ def impute(families: list[KnownFamily], orig_vcf: VCFSmall,
 			vcf1 = create_parent_phased_vcf(family, orig_vcf,
 												phased_vcf, gmap, op)
 			if vcf1 is not None:
-				vcf1.impute()
 				vcfs.append(vcf1)
+				vcfs_base.append(vcf1)
 		elif set_phased & set(family.samples()):
 			# 後代にphasedがあれば、そのままimputeする
 			vcf2 = create_progeny_phased_vcf(family, orig_vcf, ref_vcf,
 														phased_vcf, gmap, op)
-			vcf2.impute()
 			vcfs.append(vcf2)
+			vcfs_base.append(vcf2)
 	
-	if merged_vcf is not None:
-		vcfs.append(merged_vcf)
-	
-	if vcfs:
-		return VCFGeno.join(vcfs, orig_vcf.samples)
-	else:
+	if not vcfs:
 		return None
+	
+	for vcf in vcfs:
+		vcf.impute()
+	
+	print("%d families whose parent or progeny is imputed"
+										" have been imputed." % len(vcfs))
+	return VCFGeno.join(vcfs_base, orig_vcf.samples)
 
 __all__ = ['impute']

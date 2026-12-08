@@ -9,7 +9,7 @@ from typing import Optional, Sequence
 from VCF import VCFSmall
 from VCFGeno import VCFGenoBase, VCFGeno
 from VCFFamily import VCFFamily, VCFFamilyRecord
-from VCFImputable import *
+from VCFImputable import VCFImputable, VCFPair
 from VCFOneParentProgenyImputed import VCFOneParentProgenyImputed
 from KnownFamily import KnownFamily
 from Map import *
@@ -29,11 +29,10 @@ def is_small(ref_haps: list[list[int]],
 # 適正な後代の個数を調べる
 def compute_upper_num_progenies(ref_haps: list[list[int]],
 								L: int, P: int, op: OptionSmall) -> int:
-	for p in range(P, 1, -1):
-		if is_small(ref_haps, L, p, op):
-			return p
-	else:
-		return 1	# dummy
+	for p in range(1, P + 1):
+		if not is_small(ref_haps, L, p, op):
+			return p - 1
+	return P
 
 def reduce_progenies(p: int, f: KnownFamily) -> KnownFamily:
 	progs = f.progenies[:p]
@@ -42,7 +41,7 @@ def reduce_progenies(p: int, f: KnownFamily) -> KnownFamily:
 def create_family_vcf(family: KnownFamily, records: list[VCFFamilyRecord],
 						num_families: int, ref_haps: list[list[int]],
 						should_impute_mat: bool, orig_vcf: VCFSmall,
-						op: OptionSmall) -> VCFImputable:
+						op: OptionSmall) -> VCFOneParentProgenyImputed:
 	vcf = VCFFamily(family.samples(), records, orig_vcf)
 	num_progs = len(family.samples()) - 2
 	p = compute_upper_num_progenies(ref_haps, num_families, num_progs, op)
@@ -59,7 +58,7 @@ def impute(orig_vcf: VCFSmall, imputed_vcf: VCFGeno,
 									families: list[KnownFamily],
 									non_imputed_parents: list[str],
 									op: OptionSmall) -> Optional[VCFGenoBase]:
-	vcfs: list[VCFGenoBase] = []
+	vcfs_base: list[VCFGenoBase] = []
 	for family in families:
 		vcf = VCFFamily.create_by_two_vcfs(imputed_vcf,
 											orig_vcf, family.samples())
@@ -71,14 +70,14 @@ def impute(orig_vcf: VCFSmall, imputed_vcf: VCFGeno,
 		vcf1.impute()
 		imputed_samples = [parent] + vcf1.samples[3:]
 		vcf2 = vcf1.extract_by_samples(imputed_samples)
-		vcfs.append(vcf2)
+		vcfs_base.append(vcf2)
 	
-	if not vcfs:
+	if not vcfs_base:
 		return None
 	
 	print("%d families whose one parent and"
-					" one progeny is imputed have been imputed." % len(vcfs))
-	new_vcf = VCFGeno.join(vcfs, orig_vcf.samples)
+				" one progeny is imputed have been imputed." % len(vcfs_base))
+	new_vcf = VCFGeno.join(vcfs_base, orig_vcf.samples)
 	return new_vcf
 
 __all__ = ['impute', 'impute_family']

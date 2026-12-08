@@ -6,16 +6,16 @@ from itertools import *
 import sys
 from typing import Optional
 
-from VCF import *
+from VCF import VCFSmall
 from VCFGeno import VCFGenoBase, VCFGeno
 from VCFFamily import VCFFamilyRecord, VCFFamilyBase
-from VCFImputable import *
-from VCFLargeBothRef import *
-from VCFLargeOneRef import *
-from VCFLargeNoRef import *
+from VCFImputable import VCFImputable, VCFPair
+from VCFLargeBothRef import VCFLargeBothRef
+from VCFLargeOneRef import VCFLargeOneRef
+from VCFLargeNoRef import VCFLargeNoRef
 import LargeFamily
 import RefCommon
-from Map import *
+from Map import Map
 from KnownFamily import KnownFamily
 from option import *
 from Genotype import Genotype
@@ -29,7 +29,7 @@ from common import *
 # リファレンスにないpositionは捨てる
 def create_family_vcf(vcf_family: VCFFamilyBase,
 								ref_vcf: VCFGeno,
-								orig_vcf: VCFSmall, gmap: Map) -> VCFImputable:
+								orig_vcf: VCFSmall, gmap: Map) -> VCFPair:
 	samples = vcf_family.samples
 	records = RefCommon.merge_family_records(ref_vcf, vcf_family, samples)
 	is_mat_ref = vcf_family.mat() in ref_vcf.samples
@@ -38,35 +38,40 @@ def create_family_vcf(vcf_family: VCFFamilyBase,
 	if is_mat_ref and is_pat_ref:
 		deep_ids = [ i for i, r in enumerate(records)
 					 if any(not Genotype.is_NA(gt) for gt in r.progeny_gts()) ]
-		return VCFLargeBothRef(samples, records, gmap, deep_ids, orig_vcf)
+		vcf1 = VCFLargeBothRef(samples, records, gmap, deep_ids, orig_vcf)
+		return VCFPair(vcf1, vcf1)
 	elif (not is_mat_ref) and (not is_pat_ref):
 		deep_ids = [ i for i, r in enumerate(records)
 						if any(not Genotype.is_NA(gt) for gt in r.geno) ]
-		return VCFLargeNoRef(vcf_family.samples, records,
+		vcf2 = VCFLargeNoRef(vcf_family.samples, records,
 								gmap, ref_haps, deep_ids, orig_vcf)
+		return VCFPair(vcf2, vcf2)
 	else:
 		j = int(is_mat_ref)
 		deep_ids = [ i for i, r in enumerate(records)
 					 if not Genotype.is_NA(r.geno[j]) or
 					 any(not Genotype.is_NA(gt) for gt in r.progeny_gts()) ]
-		return VCFLargeOneRef(samples, records, gmap, is_mat_ref,
+		vcf3 = VCFLargeOneRef(samples, records, gmap, is_mat_ref,
 											ref_haps, deep_ids, orig_vcf)
+		return VCFPair(vcf3, vcf3)
 
 def impute(families: list[KnownFamily], orig_vcf: VCFSmall, ref_vcf: VCFGeno,
 							gmap: Map, option: Option) -> Optional[VCFGeno]:
 	vcfs_family = LargeFamily.impute_all_families(orig_vcf, families,
 															gmap, option)
 	vcfs: list[VCFImputable] = []
+	vcfs_base: list[VCFGenoBase] = []
 	for vcf_family in vcfs_family:
-		vcfs.append(create_family_vcf(vcf_family, ref_vcf, orig_vcf, gmap))
+		pair = create_family_vcf(vcf_family, ref_vcf, orig_vcf, gmap)
+		vcfs.append(pair.imp)
+		vcfs_base.append(pair.base)
 	
 	for vcf in vcfs:
 		vcf.impute()
 	
-	imputed_vcfs: list[VCFGenoBase] = [ vcf for vcf in vcfs ]
-	if imputed_vcfs:
+	if vcfs_base:
 		print("%d large families have been imputed." % len(vcfs))
-		return VCFGeno.join(imputed_vcfs, orig_vcf.samples)
+		return VCFGeno.join(vcfs_base, orig_vcf.samples)
 	else:
 		return None
 

@@ -163,7 +163,7 @@ class VCFGeno(VCFGenoBase):
 		return VCFGeno(new_samples, new_records, vcfs[0].vcf)
 	
 	@staticmethod
-	def merge(vcf1: Optional[VCFGeno], vcf2: VCFGeno) -> VCFGeno:
+	def merge(vcf1: Optional[VCFGenoBase], vcf2: VCFGeno) -> VCFGeno:
 		if vcf1 is None:
 			return vcf2
 		else:

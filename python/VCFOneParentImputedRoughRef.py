@@ -10,20 +10,23 @@ from __future__ import annotations
 from VCF import VCFSmall
 from VCFGeno import VCFGenoBase
 from GenoRecord import GenoRecord
-from VCFFamily import VCFFamilyRecord
+from VCFFamily import VCFFamilyBase, VCFFamilyRecord
+from VCFImputable import VCFImputable
 from VCFRefFillable import VCFRefFillable
-from ParentRefImputer import *
-from ProgenyRefImputer import *
-from Map import *
+from ParentRefImputer import ParentRefImputer
+from ProgenyRefImputer import ProgenyRefImputer
+from Map import Map
 
 
 #################### VCFOneParentImputedRoughRef ####################
 
-class VCFOneParentImputedRoughRef(VCFRefFillable):
+class VCFOneParentImputedRoughRef(VCFFamilyBase, VCFImputable, VCFRefFillable):
 	def __init__(self, samples: list[str], records: list[VCFFamilyRecord],
 					ref_haps: list[list[int]], should_impute_mat: bool,
 					map_: Map, deep_ids: list[int], vcf: VCFSmall):
-		VCFRefFillable.__init__(self, samples, vcf)
+		VCFFamilyBase.__init__(self, samples, vcf)
+		VCFImputable.__init__(self)
+		VCFRefFillable.__init__(self, deep_ids)
 		self.records: list[VCFFamilyRecord] = records
 		self.parent_imputer = ParentRefImputer(records, not should_impute_mat,
 												ref_haps, map_, deep_ids, 0.01)

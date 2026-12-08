@@ -23,10 +23,11 @@ from Map import *
 
 #################### VCFOneParentImputedFast ####################
 
-class VCFOneParentImputedFast(VCFImputable):
+class VCFOneParentImputedFast(VCFFamilyBase, VCFImputable):
 	def __init__(self, samples: list[str], records: list[VCFFamilyRecord],
-					should_impute_mat: bool, map_: Map, vcf: VCFSmall):
-		VCFImputable.__init__(self, samples, vcf)
+					should_impute_mat: bool, map_: Map, orig_vcf: VCFSmall):
+		VCFFamilyBase.__init__(self, samples, orig_vcf)
+		VCFImputable.__init__(self)
 		self.records: list[VCFFamilyRecord] = records
 		self.should_impute_mat: bool = should_impute_mat
 		self.gmap = map_
@@ -44,6 +45,16 @@ class VCFOneParentImputedFast(VCFImputable):
 	##### virtual methods for VCFFamilyBase #####
 	def get_family_record(self, i: int) -> VCFFamilyRecord:
 		return self.records[i]
+	
+	##### virtual methods for VCFImputable #####
+	def impute(self) -> None:
+		rss = self.classify_records()
+		mat_vcf = self.create(rss[FillType.MAT.value], True)
+		mat_vcf.impute()
+		pat_vcf = self.create(rss[FillType.PAT.value], False)
+		pat_vcf.impute()
+		merged_vcf = self.merge_vcf(rss)
+		merged_vcf.modify(False)
 	
 	##### non-virtual methods #####
 	def classify_records(self) -> list[list[VCFFillableRecord]]:
@@ -71,13 +82,3 @@ class VCFOneParentImputedFast(VCFImputable):
 		rs = rss[0] + rss[1] + rss[2] + rss[3]
 		rs.sort(key=lambda r: r.pos)
 		return VCFSmallFillable(self.samples, rs, self.gmap, self.vcf)
-	
-	##### virtual methods for VCFImputable #####
-	def impute(self) -> None:
-		rss = self.classify_records()
-		mat_vcf = self.create(rss[FillType.MAT.value], True)
-		mat_vcf.impute()
-		pat_vcf = self.create(rss[FillType.PAT.value], False)
-		pat_vcf.impute()
-		merged_vcf = self.merge_vcf(rss)
-		merged_vcf.modify(False)
