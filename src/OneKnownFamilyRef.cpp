@@ -39,10 +39,8 @@ vector<size_t> OneKnownFamilyRef::collect_deep_ids(
 }
 
 // Is the computational cost sufficiently small even when using ref in HMM?
-bool OneKnownFamilyRef::is_small(const vector<vector<int>>& ref_haps,
-												int L, const OptionSmall& op) {
-	const size_t	M = ref_haps[0].size();
-	const size_t	NH = ref_haps.size();
+bool OneKnownFamilyRef::is_small(size_t NH, size_t M,
+											size_t L, const OptionSmall& op) {
 	if(NH >= 100)
 		return false;
 	
@@ -54,8 +52,7 @@ bool OneKnownFamilyRef::is_small(const vector<vector<int>>& ref_haps,
 size_t OneKnownFamilyRef::compute_upper_NH(size_t M, size_t L,
 												const OptionSmall& op) {
 	for(size_t NH = 2; ; ++NH) {
-		const double	R = (NH * NH * (2*NH - 1)) / op.precision_ratio;
-		if(!(R * M < 1e8 && R < 1e5 && L * R * M < 1e9))
+		if(!is_small(NH, M, L, op))
 			return NH - 1;
 	}
 	return 0;	// dummy
@@ -74,13 +71,13 @@ VCFOneParentKnownRef *OneKnownFamilyRef::create_family_vcf(
 	const size_t	M = ref_haps[0].size();
 	const size_t	NH = compute_upper_NH(M, num_families, op);
 	const auto	deep_ids = collect_deep_ids(records, is_mat_known);
-	if(is_small(ref_haps, num_families, op)) {
+	if(is_small(ref_haps.size(), ref_haps[0].size(), num_families, op)) {
 		return new VCFOneParentKnownRef(family->get_samples(),
 										records, ref_haps, is_mat_known,
 										op.map, deep_ids, 0.01, orig_vcf);
 	}
 	else if(NH >= lower_NH) {
-		const size_t	NH2 = min(upper_NH, NH);
+		const size_t	NH2 = min(upper_NH, min(ref_haps.size(), NH));
 		const size_t	known_index = is_mat_known ? 0 : 1;
 		const auto	gts = VCFFamilyRecord::extract_sample_genotypes(
 														known_index, records);
@@ -102,6 +99,7 @@ VCFGeno *OneKnownFamilyRef::impute(const VCFSmall *orig_vcf,
 									const OptionSmall& op) {
 	const size_t	N = families.size();
 	vector<VCFImputable *>	vcfs;
+	vector<VCFGenoBase *>	vcfs_base;
 	for(size_t i = 0; i < N; ++i) {
 		const KnownFamily	*family = families[i];
 		const STRVEC&	samples = family->get_samples();
@@ -113,6 +111,7 @@ VCFGeno *OneKnownFamilyRef::impute(const VCFSmall *orig_vcf,
 												N, ref_haps, orig_vcf, op);
 		if(vcf1 != NULL) {
 			vcfs.push_back(vcf1);
+			vcfs_base.push_back(vcf1);
 		}
 	}
 	
@@ -126,7 +125,9 @@ VCFGeno *OneKnownFamilyRef::impute(const VCFSmall *orig_vcf,
 	cout << vcfs.size() << " families whose one parent is known and"
 				<< " the other parent is unknown have been imputed." << endl;
 	
-	auto	*new_vcf = VCFImputable::join(vcfs, orig_vcf->get_samples());
+	// Return the imputed samples.
+	const auto	ss = VCFImputable::collect_imputed_samples(vcfs);
+	auto	*new_vcf = VCFGeno::join(vcfs_base, ss, orig_vcf->get_samples());
 	Common::delete_all(vcfs);
 	return new_vcf;
 }

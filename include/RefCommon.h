@@ -9,6 +9,7 @@ class GenoRecord;
 class VCFGenoBase;
 class VCFGeno;
 class VCFFamilyRecord;
+class VCFSelfRecord;
 class KnownFamily;
 class Map;
 
@@ -31,6 +32,10 @@ namespace RefCommon {
 											const STRVEC& samples);
 	std::vector<VCFFamilyRecord *>
 	merge_family_records(const VCFGenoBase *phased_vcf,
+							const VCFGenoBase *non_phased_vcf,
+							const STRVEC& samples);
+	std::vector<VCFSelfRecord *>
+	merge_self_records(const VCFGenoBase *phased_vcf,
 							const VCFGenoBase *non_phased_vcf,
 							const STRVEC& samples);
 	

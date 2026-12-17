@@ -3,11 +3,11 @@
 
 #include <array>
 #include "VCFImpFamilyRecord.h"
+#include "VCFImputable.h"
 #include "VCFFillableRecord.h"
 
 class VCFOneParentImputed;
 class VCFSmallFillable;
-class VCFImputable;
 class Family;
 class KnownFamily;
 class Map;
@@ -31,8 +31,7 @@ namespace ImputedAndKnownFamilyRef {
 	std::size_t compute_upper_NH(const Family *family,
 										std::size_t M, std::size_t L,
 										const OptionSmall& op);
-	VCFImputable *create_family_vcf(
-								const Family *family,
+	VCFPair create_family_vcf(const Family *family,
 								const std::vector<VCFFamilyRecord *>& records,
 								bool should_impute_mat,
 								int num_families,

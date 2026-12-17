@@ -16,7 +16,14 @@ using namespace std;
 
 bool ParentProgenyImputedFamilyRef::is_small(size_t NH, size_t M, size_t L,
 											 size_t P, const OptionSmall& op) {
-	const double	R = (NH * (NH+P*2+1) << (P*2+1)) / op.precision_ratio;
+	if(NH >= 100000)
+		return false;
+	
+	const size_t	R1 = Common::left_shift(NH*(NH+2*P+1), P*2+1);
+	if(R1 == std::string::npos)
+		return false;
+	
+	const double	R = R1 / op.precision_ratio;
 	return R * M < 1e8 && R < 1e5 && L * R * M < 1e9;
 }
 
@@ -37,18 +44,19 @@ STRVEC ParentProgenyImputedFamilyRef::reduce_progenies(
 										const KnownFamily *f,
 										const OptionSmall& op) {
 	// [mat, pat, imputed prog, prog, ...]
-	const size_t	num_progs = f->num_progenies() + 1 - imputed_indices.size();
+	const size_t	N = f->get_samples().size();
+	const size_t	num_progs = N - 1 - imputed_indices.size();
 	const size_t	NH = ref_haps.size();
 	const size_t	M = ref_haps[0].size();
 	// Reduce the number of progenies to impute
 	// according to the computational cost.
 	const size_t	p = compute_upper_num_progenies(NH, M, num_families,
 																num_progs, op);
-	vector<string>	samples(p + 3);
+	vector<string>	samples(3);
 	samples[0] = f->get_samples()[0];
 	samples[1] = f->get_samples()[1];
 	samples[2] = f->get_samples()[imputed_indices[1]];
-	for(size_t i = 2; i < p; ++i) {
+	for(size_t i = 2; i < N; ++i) {
 		if(samples.size() == p + 3)
 			break;
 		if(std::find(imputed_indices.begin(), imputed_indices.end(), i)
@@ -81,7 +89,7 @@ vector<size_t> ParentProgenyImputedFamilyRef::collect_deep_ids(
 	return deep_ids;
 }
 
-VCFImputable *ParentProgenyImputedFamilyRef::create_family_vcf(
+VCFOneParentProgenyImputedRef *ParentProgenyImputedFamilyRef::create_family_vcf(
 							const KnownFamily *family,
 							const vector<VCFFamilyRecord *>& records,
 							size_t num_families,
@@ -94,11 +102,10 @@ VCFImputable *ParentProgenyImputedFamilyRef::create_family_vcf(
 	const auto	samples = reduce_progenies(imputed_indices, num_families,
 														ref_haps, family, op);
 	auto	*vcf1 = vcf->extract(samples);
-	auto	*new_vcf = new VCFOneParentProgenyImputedRef(samples,
-													vcf1->get_family_records(),
-													ref_haps, should_impute_mat,
-													op.map, deep_ids,
-													0.01, orig_vcf);
+	auto	*new_vcf = new VCFOneParentProgenyImputedRef(
+											samples, vcf1->get_family_records(),
+											ref_haps, should_impute_mat,
+											op.map, deep_ids, 0.01, orig_vcf);
 	delete vcf;
 	vcf1->clear_records();
 	delete vcf1;
@@ -112,9 +119,14 @@ VCFGeno *ParentProgenyImputedFamilyRef::impute(
 								const vector<const KnownFamily *>& families,
 								const vector<vector<size_t>>& imputed_indices,
 								const OptionSmall& op) {
-	vector<VCFImputable *>	vcfs;
-	vector<VCFGeno *>	vcf_garbage;
-	for(size_t i = 0; i < families.size(); ++i) {
+	const size_t	N = families.size();
+	if(N == 0)
+		return NULL;
+	
+	vector<VCFImputable *>	vcfs_imp(N);
+	vector<VCFGenoBase *>	vcfs_base(N);
+	vector<VCFGeno *>		vcf_garbage(N);
+	for(size_t i = 0; i < N; ++i) {
 		const KnownFamily	*family = families[i];
 		const auto&	samples = family->get_samples();
 		auto	*vcf = VCFGeno::extract_samples(samples, orig_vcf);
@@ -124,22 +136,18 @@ VCFGeno *ParentProgenyImputedFamilyRef::impute(
 											families.size(),
 											ref_haps, imputed_indices[i],
 											orig_vcf, op);
-		vcfs.push_back(vcf1);
-		vcf_garbage.push_back(vcf);
-	}
-	
-	if(vcfs.empty()) {
-		return NULL;
+		vcfs_imp[i] = vcf1;
+		vcfs_base[i] = vcf1;
+		vcf_garbage[i] = vcf;
 	}
 	
 	// Small VCFs are heavy to process, so it will be parallelized.
-	VCFImputable::impute_VCFs(vcfs, op.num_threads);
-	cout << vcfs.size()
-			<< " families whose one parent and"
+	VCFImputable::impute_VCFs(vcfs_imp, op.num_threads);
+	cout << N << " families whose one parent and"
 			<< " one progeny is imputed have been imputed." << endl;
-	
-	auto	*new_vcf = VCFImputable::join(vcfs, orig_vcf->get_samples());
+	const auto	ss = VCFImputable::collect_imputed_samples(vcfs_imp);
+	auto	*new_vcf = VCFGeno::join(vcfs_base, ss, orig_vcf->get_samples());
 	Common::delete_all(vcf_garbage);
-	Common::delete_all(vcfs);
+	Common::delete_all(vcfs_imp);
 	return new_vcf;
 }

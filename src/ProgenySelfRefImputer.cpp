@@ -7,14 +7,14 @@ using namespace std;
 
 //////////////////// ProgenySelfRefImputer ////////////////////
 
-ProgenySelfRefImputer::ProgenySelfRefImputer(const vector<GenoRecord *>& rs,
+ProgenySelfRefImputer::ProgenySelfRefImputer(const vector<VCFSelfRecord *>& rs,
 												const Map& map_, double w) :
 									VCFHMMSelfRef(map_, w),
 									records(rs),
 									Cc(calc_Cc(rs)) { }
 
 vector<double> ProgenySelfRefImputer::calc_Cc(
-							const vector<GenoRecord *>& rs) const {
+							const vector<VCFSelfRecord *>& rs) const {
 	const size_t	M = rs.size();
 	vector<double>	Cc(M-1);
 	for(size_t i = 0; i < M - 1; ++i) {
@@ -33,7 +33,7 @@ double ProgenySelfRefImputer::emission_probability(size_t i, size_t j, int h,
 
 vector<VCFHMMSelfRef::DP> ProgenySelfRefImputer::initialize_dp(size_t j) const {
 	vector<DP>	dp(M(), DP(4, pair<double, int>(MIN_PROB, 0)));
-	const GenoRecord	*record = records[0];
+	const VCFSelfRecord	*record = records[0];
 	const int	parent_gt = record->get_geno(0);
 	for(int h = 0; h < 4; ++h) {	// hidden state
 		const double	E = emission_probability(0, j, h, parent_gt);
@@ -44,7 +44,7 @@ vector<VCFHMMSelfRef::DP> ProgenySelfRefImputer::initialize_dp(size_t j) const {
 
 void ProgenySelfRefImputer::update_dp(size_t i, size_t j,
 											vector<DP>& dp) const {
-	const GenoRecord	*record = records[i];
+	const VCFSelfRecord	*record = records[i];
 	const int	parent_gt = record->get_geno(0) & 3;
 	
 	for(int h = 0; h < 4; ++h) {
@@ -60,14 +60,14 @@ void ProgenySelfRefImputer::update_dp(size_t i, size_t j,
 
 void ProgenySelfRefImputer::update_genotypes(size_t j, const vector<int>& hs) {
 	for(size_t i = 0; i < this->M(); ++i) {
-		const GenoRecord	*record = records[i];
+		const VCFSelfRecord	*record = records[i];
 		const int	parent_gt = record->get_geno(0);
 		const int	gtc_int = gt_by_haplotypes(hs[i], parent_gt);
 		records[i]->set_geno(j+1, gtc_int | 4);
 	}
 }
 
-void ProgenySelfRefImputer::impute(size_t j) {
+vector<int> ProgenySelfRefImputer::impute(size_t j) {
 	// DP
 	vector<DP>	dp = initialize_dp(j);
 	for(int i = 1; i < (int)this->M(); ++i) {
@@ -76,4 +76,5 @@ void ProgenySelfRefImputer::impute(size_t j) {
 	
 	const vector<int>	hs = trace_back(dp);
 	update_genotypes(j, hs);
+	return hs;
 }

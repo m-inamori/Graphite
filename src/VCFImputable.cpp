@@ -48,21 +48,13 @@ void VCFImputable::impute_VCFs(vector<VCFImputable *>& vcfs, int T) {
 	Common::delete_all(configs);
 }
 
-VCFGeno *VCFImputable::join(const vector<VCFImputable *>& vcfs,
-											const STRVEC& samples) {
-	// Register all imputed samples with their corresponding VCF and sample index.
-	VCFGeno::SampleIndexMap	dic;
+vector<vector<string>> VCFImputable::collect_imputed_samples(
+										const vector<VCFImputable *>& vcfs) {
+	vector<vector<string>>	sss;
 	for(auto p = vcfs.begin(); p != vcfs.end(); ++p) {
 		const VCFImputable	*vcf = *p;
 		const STRVEC	ss = vcf->imputed_samples();
-		const set<string>	set_ss(ss.begin(), ss.end());
-		const STRVEC&	vcf_samples = vcf->get_samples();
-		for(size_t i = 0; i < vcf_samples.size(); ++i) {
-			if(set_ss.find(vcf_samples[i]) != set_ss.end())
-				dic[vcf_samples[i]] = make_pair(vcf, i);
-		}
+		sss.push_back(ss);
 	}
-	
-	const vector<const VCFGenoBase *>	vcfs1(vcfs.begin(), vcfs.end());
-	return VCFGeno::join_core(vcfs1, dic, samples);
+	return sss;
 }

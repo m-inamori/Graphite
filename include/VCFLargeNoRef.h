@@ -2,6 +2,8 @@
 #define __VCFLARGENOREF
 
 #include "VCF.h"
+#include "VCFFamily.h"
+#include "VCFImputable.h"
 #include "VCFRefFillable.h"
 #include "ParentNoRefImputer.h"
 #include "ParentRefImputer.h"
@@ -12,7 +14,8 @@ class Map;
 
 //////////////////// VCFLargeNoRef ////////////////////
 
-class VCFLargeNoRef : public VCFRefFillable {
+class VCFLargeNoRef : public VCFFamilyBase,
+						public VCFImputable, public VCFRefFillable {
 	std::vector<VCFFamilyRecord *>	records;
 	ParentNoRefImputer	mat_imputer;
 	ParentRefImputer	pat_imputer;
@@ -24,11 +27,15 @@ public:
 					const std::vector<std::vector<int>>& ref_haps,
 					const std::vector<std::size_t>& deep_ids, double w,
 					const VCFSmall *orig_vcf):
-				VCFRefFillable(samples, deep_ids, orig_vcf),
+				VCFFamilyBase(samples, orig_vcf),
+				VCFImputable(),
+				VCFRefFillable(deep_ids),
 				records(rs),
 				mat_imputer(records, map_, true, ref_haps, deep_ids, w),
 				pat_imputer(records, map_, false, ref_haps, deep_ids, w),
 				prog_imputer(records, map_, deep_ids, w) { }
+	VCFLargeNoRef(const VCFLargeNoRef&) = delete;
+	VCFLargeNoRef& operator=(const VCFLargeNoRef&) = delete;
 	~VCFLargeNoRef();
 	
 	///// virtual methods for VCFGenoBase /////

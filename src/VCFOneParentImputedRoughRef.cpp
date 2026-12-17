@@ -5,13 +5,15 @@
 using namespace std;
 
 VCFOneParentImputedRoughRef::VCFOneParentImputedRoughRef(
-									const STRVEC& s,
+									const STRVEC& samples,
 									const std::vector<VCFFamilyRecord *>& rs,
 									const std::vector<std::vector<int>>& ref_hs,
 									bool should_impute_mat_, const Map& map_,
 									const vector<size_t>& deep_ids,
-									double w, const VCFSmall *vcf) :
-					VCFRefFillable(s, deep_ids, vcf),
+									double w, const VCFSmall *orig_vcf) :
+					VCFFamilyBase(samples, orig_vcf),
+					VCFImputable(),
+					VCFRefFillable(deep_ids),
 					records(rs),
 					should_impute_mat(should_impute_mat_),
 					parent_imputer(records, map_, should_impute_mat,

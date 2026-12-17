@@ -51,7 +51,7 @@ def create_family_vcf(family: Family,
 						num_families: int,
 						ref_haps: list[list[int]],
 						vcf: VCFSmall,
-						op: OptionSmall) -> Optional[VCFPair]:
+						op: OptionSmall) -> VCFPair:
 	samples = [family.mat] + family.progenies
 	NH = compute_upper_NH(family, len(vcf), num_families, op)
 	if is_small(family, ref_haps, num_families, op):
@@ -60,15 +60,13 @@ def create_family_vcf(family: Family,
 	elif is_small_ref(ref_haps, num_families, op):
 		vcf2 = VCFSelfNoImputedRough(samples, records, ref_haps, op.map, vcf)
 		return VCFPair(vcf2, vcf2)
-	elif NH >= 10:
-		NH3 = min(20, NH)
+	else:
+		NH3 = max(10, min(20, NH))
 		gts = [ r.geno[0] for r in records ]
 		filtered_ref_haps = filter_haplotypes(ref_haps, gts, NH3)
 		vcf3 = VCFSelfNoImputedRough(samples, records,
 										filtered_ref_haps, op.map, vcf)
 		return VCFPair(vcf3, vcf3)
-	else:
-		return None
 
 def impute(orig_vcf: VCFSmall, imputed_vcf: VCFGeno, ref_haps: list[list[int]],
 										families: list[KnownFamily],

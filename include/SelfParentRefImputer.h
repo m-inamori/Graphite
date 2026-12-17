@@ -1,20 +1,20 @@
 #ifndef __SELFPARENTREFIMPUTER
 #define __SELFPARENTREFIMPUTER
 
-#include "VCFFamily.h"
+#include "VCFSelf.h"
 #include "VCFHMMRef.h"
 #include "Map.h"
 
 
 //////////////////// SelfParentRefImputer ////////////////////
 
-class SelfParentRefImputer : public VCFHMMRef<GenoRecord> {
+class SelfParentRefImputer : public VCFHMMRef<VCFSelfRecord> {
 public:
 	// (log of probability, previous hidden state)
 	const double	MIN_PROB = -1e300;
 	
 private:
-	const std::vector<GenoRecord *>&	records;
+	const std::vector<VCFSelfRecord *>&	records;
 	const std::vector<std::vector<int>>&	ref_haps;
 	const std::size_t	ic;
 	const std::vector<std::size_t>	deep_ids;
@@ -24,7 +24,7 @@ private:
 	const double	Epc[4][4];	// exhaust probability for progenies
 	
 public:
-	SelfParentRefImputer(const std::vector<GenoRecord *>& rs,
+	SelfParentRefImputer(const std::vector<VCFSelfRecord *>& rs,
 							const std::vector<std::vector<int>>& ref_haps,
 							std::size_t iprog, const Map& map_,
 							const std::vector<std::size_t>& deep_ids, double w);
@@ -34,8 +34,8 @@ public:
 	std::vector<int> impute();
 	
 private:
-	std::vector<double> calc_Cc(const std::vector<GenoRecord *>& rs) const;
-	std::vector<double> calc_Cp(const std::vector<GenoRecord *>& rs) const;
+	std::vector<double> calc_Cc(const std::vector<VCFSelfRecord *>& rs) const;
+	std::vector<double> calc_Cp(const std::vector<VCFSelfRecord *>& rs) const;
 	std::size_t NH() const { return ref_haps.size(); }
 	std::size_t DM() const { return deep_ids.size(); }
 	std::size_t num_progenies() const {

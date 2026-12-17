@@ -3,7 +3,8 @@
 
 #include <vector>
 #include "VCF.h"
-#include "VCFSelfImputable.h"
+#include "VCFSelf.h"
+#include "VCFImputable.h"
 #include "SelfParentImputer.h"
 #include "SelfProgenyImputer.h"
 
@@ -12,18 +13,18 @@ class Map;
 
 //////////////////// VCFSelfProgenyImputed ////////////////////
 
-class VCFSelfProgenyImputed : public VCFSelfImputable {
-	const std::vector<GenoRecord *>	records;
+class VCFSelfProgenyImputed : public VCFSelfBase, public VCFImputable {
+	const std::vector<VCFSelfRecord *>	records;
 	std::size_t	ic;
 	SelfParentImputer	parent_imputer;
 	SelfProgenyImputer	prog_imputer;
 	
 public:
-	VCFSelfProgenyImputed(const STRVEC& s,
-							const std::vector<GenoRecord *>& records,
+	VCFSelfProgenyImputed(const STRVEC& samples,
+							const std::vector<VCFSelfRecord *>& records,
 							const std::vector<std::vector<int>>& ref_hs,
 							std::size_t ic_, const Map& map_, double w,
-							const VCFSmall *vcf);
+							const VCFSmall *orig_vcf);
 	VCFSelfProgenyImputed(const VCFSelfProgenyImputed&) = delete;
 	VCFSelfProgenyImputed& operator=(const VCFSelfProgenyImputed&) = delete;
 	~VCFSelfProgenyImputed();
@@ -34,11 +35,14 @@ public:
 		return records[i];
 	}
 	
-	///// virtual methods for VCFSelfImputable /////
-	std::size_t amount() const override { return 1; }
-	void impute() override;
+	///// virtual methods for VCFSelfBase /////
+	VCFSelfRecord *get_self_record(std::size_t i) const override {
+		return records[i];
+	}
 	
-private:
-	std::size_t num_progenies() const { return get_samples().size() - 1; }
+	///// virtual methods for VCFImputable /////
+	std::size_t amount() const override { return 1; }
+	STRVEC imputed_samples() const override;
+	void impute() override;
 };
 #endif

@@ -42,7 +42,7 @@ vector<size_t> LargeFamilyRef::collect_deep_ids(
 	return deep_ids;
 }
 
-VCFImputable *LargeFamilyRef::create_family_vcf(const VCFFamilyBase *vcf_family,
+VCFPair LargeFamilyRef::create_family_vcf(const VCFFamilyBase *vcf_family,
 													const VCFGeno *ref_vcf,
 													const VCFSmall *orig_vcf,
 													const Map& gmap) {
@@ -56,35 +56,48 @@ VCFImputable *LargeFamilyRef::create_family_vcf(const VCFFamilyBase *vcf_family,
 										vcf_family->pat()) != ref_samples.end();
 	const auto	ref_haps = ref_vcf->create_ref_haps();
 	const auto	deep_ids = collect_deep_ids(records, is_mat_ref, is_pat_ref);
-	if(is_mat_ref && is_pat_ref)
-		return new VCFLargeBothRef(samples, records, gmap,
-										deep_ids, 0.01, orig_vcf);
-	else if(!is_mat_ref && !is_pat_ref)
-		return new VCFLargeNoRef(samples, records, gmap,
-										ref_haps, deep_ids, 0.01, orig_vcf);
-	else
-		return new VCFLargeOneRef(samples, records, gmap, is_mat_ref,
-										ref_haps, deep_ids, 0.01, orig_vcf);
+	if(is_mat_ref && is_pat_ref) {
+		auto	*vcf = new VCFLargeBothRef(samples, records, gmap,
+											deep_ids, 0.01, orig_vcf);
+		return { vcf, vcf };
+	}
+	else if(!is_mat_ref && !is_pat_ref) {
+		auto	*vcf = new VCFLargeNoRef(samples, records, gmap,
+											ref_haps, deep_ids, 0.01, orig_vcf);
+		return { vcf, vcf };
+	}
+	else {
+		auto	*vcf = new VCFLargeOneRef(samples, records, gmap, is_mat_ref,
+											ref_haps, deep_ids, 0.01, orig_vcf);
+		return { vcf, vcf };
+	}
 }
 
 VCFGeno *LargeFamilyRef::impute(const vector<const KnownFamily *>& families,
 								const VCFSmall *orig_vcf,
 								const VCFGeno *ref_vcf,
 								const Map& gmap, const Option& op) {
-	auto	vcfs_family = LargeFamily::impute_all_families(orig_vcf, families,
-																	gmap, op);
-	if(vcfs_family.empty())
+	const size_t	N = families.size();
+	if(N == 0)
 		return NULL;
 	
-	vector<VCFImputable *>	vcfs;
-	for(auto p = vcfs_family.begin(); p != vcfs_family.end(); ++p) {
-		vcfs.push_back(create_family_vcf(*p, ref_vcf, orig_vcf, gmap));
-		delete *p;
+	auto	vcfs_family = LargeFamily::impute_all_families(orig_vcf, families,
+																	gmap, op);
+	
+	vector<VCFImputable *>	vcfs_imp(N);
+	vector<VCFGenoBase *>	vcfs_base(N);
+	for(size_t i = 0; i < N; ++i) {
+		auto	pair = create_family_vcf(vcfs_family[i], ref_vcf,
+														orig_vcf, gmap);
+		vcfs_imp[i] = pair.imp;
+		vcfs_base[i] = pair.base;
+		delete vcfs_family[i];
 	}
 	
-	VCFImputable::impute_VCFs(vcfs, op.num_threads);
-	cout << vcfs.size() << " large families have been imputed." << endl;
-	auto	*new_vcf = VCFImputable::join(vcfs, orig_vcf->get_samples());
-	Common::delete_all(vcfs);
+	VCFImputable::impute_VCFs(vcfs_imp, op.num_threads);
+	cout << N << " large families have been imputed." << endl;
+	const auto	ss = VCFImputable::collect_imputed_samples(vcfs_imp);
+	auto	*new_vcf = VCFGeno::join(vcfs_base, ss, orig_vcf->get_samples());
+	Common::delete_all(vcfs_imp);
 	return new_vcf;
 }

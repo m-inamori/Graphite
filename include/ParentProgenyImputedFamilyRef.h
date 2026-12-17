@@ -7,7 +7,7 @@
 class VCFSmall;
 class VCFGenoBase;
 class VCFGeno;
-class VCFImputable;
+class VCFOneParentProgenyImputedRef;
 class VCFFamilyRecord;
 class KnownFamily;
 class Map;
@@ -31,7 +31,7 @@ namespace ParentProgenyImputedFamilyRef {
 	std::vector<std::size_t> collect_deep_ids(
 							const std::vector<VCFFamilyRecord *>& records,
 							const std::vector<std::size_t>& imputed_indices);
-	VCFImputable *create_family_vcf(
+	VCFOneParentProgenyImputedRef *create_family_vcf(
 							const KnownFamily *family,
 							const std::vector<VCFFamilyRecord *>& records,
 							std::size_t num_families,

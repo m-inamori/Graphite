@@ -7,9 +7,10 @@ using namespace std;
 VCFImputedAndUnknown::VCFImputedAndUnknown(const STRVEC& s,
 							const std::vector<VCFFamilyRecord *>& rs,
 							const std::vector<std::vector<int>>& ref_hs,
-							bool is_mat,
-							const Map& map_, double w, const VCFSmall *vcf) :
-					VCFImputable(s, vcf),
+							bool is_mat, const Map& map_, double w,
+							const VCFSmall *orig_vcf) :
+					VCFFamilyBase(s, orig_vcf),
+					VCFImputable(),
 					records(rs),
 					is_mat_imputed(is_mat),
 					ref_haps(ref_hs),

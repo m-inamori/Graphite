@@ -230,7 +230,7 @@ def impute_non_imputed_samples(orig_vcf: VCFSmall, merged_vcf: VCFGeno,
 											sample_man: SampleManager,
 											op: OptionSmall) -> VCFGeno:
 	samples = sample_man.extract_non_imputed_samples()
-	if samples and not op.imputes_isolated_samples:
+	if samples and op.imputes_isolated_samples:
 		reference = sample_man.collect_reference()
 		vcf = VCFIsolated.create(orig_vcf, merged_vcf, samples, reference, op)
 		vcf.impute()

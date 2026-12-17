@@ -9,20 +9,6 @@ using namespace std;
 
 //////////////////// VCFParentsKnownProgenyImputedRef ////////////////////
 
-VCFParentsKnownProgenyImputedRef::VCFParentsKnownProgenyImputedRef(
-									const STRVEC& s,
-									const vector<VCFFamilyRecord *>& rs,
-									const vector<vector<int>>& ref_haps_mat,
-									const vector<vector<int>>& ref_haps_pat,
-									const Map& map_, double w,
-									const vector<size_t>& deep_ids,
-									const VCFSmall *vcf) :
-				VCFRefFillable(s, deep_ids, vcf),
-				records(rs),
-				NH(ref_haps_mat.size()),
-				imputer(records, ref_haps_mat, ref_haps_pat,
-											map_, deep_ids, w) { }
-
 VCFParentsKnownProgenyImputedRef::~VCFParentsKnownProgenyImputedRef() {
 	Common::delete_all(records);
 }

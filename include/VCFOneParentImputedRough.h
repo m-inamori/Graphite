@@ -11,18 +11,20 @@ class Map;
 
 //////////////////// VCFOneParentImputedRough ////////////////////
 
-class VCFOneParentImputedRough : public VCFImputable {
+class VCFOneParentImputedRough : public VCFFamilyBase, public VCFImputable {
 	const std::vector<VCFFamilyRecord *>	records;
 	const bool	should_impute_mat;
 	ParentImputer	parent_imputer;
 	ProgenyImputer	prog_imputer;
 	
 public:
-	VCFOneParentImputedRough(const STRVEC& s,
+	VCFOneParentImputedRough(const STRVEC& samples,
 								const std::vector<VCFFamilyRecord *>& records,
 								const std::vector<std::vector<int>>& ref_haps,
-								bool is_mat, const Map& map_, double w,
-								const VCFSmall *vcf);
+								bool is_mat,
+								const Map& map_,
+								double w,
+								const VCFSmall *orig_vcf);
 	VCFOneParentImputedRough(const VCFOneParentImputedRough&) = delete;
 	VCFOneParentImputedRough& operator=(const VCFOneParentImputedRough&) = delete;
 	~VCFOneParentImputedRough();

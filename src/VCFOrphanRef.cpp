@@ -5,15 +5,6 @@
 
 using namespace std;
 
-VCFOrphanRef::VCFOrphanRef(const STRVEC& s, const vector<GenoRecord *>& rs,
-						const vector<vector<int>>& ref_hs,
-						const Map& map_,
-						const vector<size_t>& deep_ids,
-						double w, const VCFSmall *vcf) :
-				VCFRefSelfFillable(s, deep_ids, vcf),
-				records(rs),
-				imputer(records, ref_hs, map_, deep_ids, w) { }
-
 VCFOrphanRef::~VCFOrphanRef() {
 	Common::delete_all(records);
 }
@@ -61,9 +52,4 @@ void VCFOrphanRef::fill_each(size_t i, size_t k, const Table& h_table) {
 		const int	h = h_table[j][k];
 		imputer.update_genotypes_each_marker(h, i, j);
 	}
-}
-
-// dummy
-void VCFOrphanRef::impute() {
-	impute(1);
 }

@@ -21,7 +21,7 @@ VCFSelfHetero::VCFSelfHetero(const STRVEC& s,
 							 const vector<VCFSelfHeteroRecord *>& rs,
 							 const Map& m, double w_, const VCFSmall *vcf) :
 			VCFGenoBase(s, vcf), VCFMeasurable(m), records(rs), w(w_),
-			prog_imputer(vector<GenoRecord *>(records.begin(),
+			prog_imputer(vector<VCFSelfRecord *>(records.begin(),
 												records.end()), m, w_) { }
 
 VCFSelfHetero::~VCFSelfHetero() {

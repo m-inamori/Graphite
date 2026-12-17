@@ -63,8 +63,8 @@ VCFGenoBase *OrphanRef::impute_samples(const STRVEC& samples,
 		vcf1->impute(op.num_threads);
 		return vcf1;
 	}
-	else if(NH >= lower_NH) {
-		const size_t	NH2 = min(upper_NH, NH);
+	else {
+		const size_t	NH2 = min(upper_NH, max(lower_NH, NH));
 		// filter the reference haplotypes
 		// to those similar to the sample genotypes
 		vector<vector<vector<int>>>	ref_haps_table(N);
@@ -77,9 +77,6 @@ VCFGenoBase *OrphanRef::impute_samples(const STRVEC& samples,
 												op.map, deep_ids, 0.01, vcf);
 		vcf2->impute(op.num_threads);
 		return vcf2;
-	}
-	else {
-		return NULL;
 	}
 }
 

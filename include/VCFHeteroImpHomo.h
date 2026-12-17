@@ -8,7 +8,7 @@
 
 //////////////////// VCFHeteroImpHomo ////////////////////
 
-class VCFHeteroImpHomo : public VCFImputable, public VCFMeasurable {
+class VCFHeteroImpHomo : public VCFFamilyBase, public VCFImputable {
 	static const int	INF = 1000000000;
 	
 	////////// State //////////
@@ -62,11 +62,13 @@ class VCFHeteroImpHomo : public VCFImputable, public VCFMeasurable {
 	bool	is_mat_hetero;
 	
 public:
-	VCFHeteroImpHomo(const STRVEC& s,
+	VCFHeteroImpHomo(const STRVEC& samples,
 						const std::vector<VCFFillableRecord *>& rs,
-						bool is_mat_het, const Map& m, const VCFSmall *vcf) :
-									VCFImputable(s, vcf),
-									VCFMeasurable(m),
+						bool is_mat_het,
+						const Map& m,
+						const VCFSmall *orig_vcf) :
+									VCFFamilyBase(samples, orig_vcf),
+									VCFImputable(),
 									records(rs),
 									is_mat_hetero(is_mat_het) { }
 	VCFHeteroImpHomo(const VCFHeteroImpHomo&) = delete;

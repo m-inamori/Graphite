@@ -9,7 +9,7 @@ from collections import defaultdict
 from operator import xor
 from enum import Enum
 
-from GenoRecord import GenoRecord
+from VCFSelf import VCFSelfRecord
 from TypeDeterminer import ParentComb
 from common import is_all_same
 
@@ -25,7 +25,7 @@ class SelfFillType(Enum):
 
 #################### VCFImpSelfRecord ####################
 
-class VCFImpSelfRecord(GenoRecord, metaclass=ABCMeta):
+class VCFImpSelfRecord(VCFSelfRecord, metaclass=ABCMeta):
 	def __init__(self, pos: int, geno: list[int],
 						index: int, parents_wrong_type: str, pair: ParentComb):
 		super().__init__(pos, geno)

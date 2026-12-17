@@ -7,17 +7,21 @@
 
 //////////////////// VCFParentsKnownProgenyImputed ////////////////////
 
-class VCFParentsKnownProgenyImputed : public VCFImputable {
+class VCFParentsKnownProgenyImputed : public VCFFamilyBase,
+											public VCFImputable {
 	const std::vector<VCFFamilyRecord *>	records;
 	const std::size_t	NH;
 	ParentsImputerByProgeny	imputer;
 	
 public:
-	VCFParentsKnownProgenyImputed(const STRVEC& s,
+	VCFParentsKnownProgenyImputed(
+						const STRVEC& samples,
 						const std::vector<VCFFamilyRecord *>& records,
 						const std::vector<std::vector<int>>& ref_haps_mat,
 						const std::vector<std::vector<int>>& ref_haps_pat,
-						const Map& map_, double w, const VCFSmall *vcf);
+						const Map& map_,
+						double w,
+						const VCFSmall *orig_vcf);
 	VCFParentsKnownProgenyImputed(
 					const VCFParentsKnownProgenyImputed&) = delete;
 	VCFParentsKnownProgenyImputed&

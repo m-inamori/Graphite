@@ -6,7 +6,7 @@
 
 //////////////////// VCFImputable ////////////////////
 
-class VCFImputable : public VCFFamilyBase {
+class VCFImputable {
 public:
 	struct ConfigThread {
 		std::size_t	first;
@@ -19,8 +19,7 @@ public:
 	};
 	
 public:
-	VCFImputable(const STRVEC& s, const VCFSmall *vcf) :
-										VCFFamilyBase(s, vcf) { }
+	VCFImputable() { }
 	virtual ~VCFImputable() { }
 	
 	// amount of computation
@@ -31,9 +30,12 @@ public:
 public:
 	static void impute_in_thread(void *config);
 	static void impute_VCFs(std::vector<VCFImputable *>& vcfs, int T);
-	// Merge imputed sample columns from multiple VCFs into a single VCF
-	// in the specified sample order.
-	static VCFGeno *join(const std::vector<VCFImputable *>& vcfs,
-											const STRVEC& samples);
+	static std::vector<std::vector<std::string>>
+			collect_imputed_samples(const std::vector<VCFImputable *>& vcfs);
+};
+
+struct VCFPair {
+	VCFImputable	*imp;
+	VCFGenoBase		*base;
 };
 #endif

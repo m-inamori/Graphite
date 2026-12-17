@@ -1,7 +1,10 @@
 #ifndef __VCFNOPARENTIMPUTEDREF
 #define __VCFNOPARENTIMPUTEDREF
 
+#include "VCFFamily.h"
+#include "VCFImputable.h"
 #include "VCFRefFillable.h"
+#include "KnownParentRefImputer.h"
 #include "ParentRefImputer.h"
 #include "ProgenyRefImputer.h"
 
@@ -10,21 +13,29 @@ class Map;
 
 //////////////////// VCFBothKnownRef ////////////////////
 
-class VCFBothKnownRef : public VCFRefFillable {
+class VCFBothKnownRef : public VCFFamilyBase,
+						public VCFImputable, public VCFRefFillable {
 private:
 	std::vector<VCFFamilyRecord *>	records;
-	ParentRefImputer	mat_imputer;
+	KnownParentRefImputer	mat_imputer;
 	ParentRefImputer	pat_imputer;
 	ProgenyRefImputer	prog_imputer;
 	
 public:
-	VCFBothKnownRef(const STRVEC& s,
-					const std::vector<VCFFamilyRecord *>& records,
+	VCFBothKnownRef(const STRVEC& samples,
+					const std::vector<VCFFamilyRecord *>& rs,
 					const std::vector<std::vector<int>>& ref_haps1,
 					const std::vector<std::vector<int>>& ref_haps2,
 					const Map& map_,
 					const std::vector<std::size_t>& deep_ids,
-					double w, const VCFSmall *vcf);
+					double w, const VCFSmall *orig_vcf) :
+				VCFFamilyBase(samples, orig_vcf),
+				VCFImputable(),
+				VCFRefFillable(deep_ids),
+				records(rs),
+				mat_imputer(records, true, ref_haps1, map_, deep_ids, w),
+				pat_imputer(records, map_, false, ref_haps2, deep_ids, w),
+				prog_imputer(records, map_, deep_ids, w) { }
 	VCFBothKnownRef(const VCFBothKnownRef&) = delete;
 	VCFBothKnownRef& operator=(const VCFBothKnownRef&) = delete;
 	~VCFBothKnownRef();

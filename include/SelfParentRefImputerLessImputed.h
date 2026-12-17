@@ -1,27 +1,27 @@
 #ifndef __SELFPARENTREFIMPUTERLESSIMPUTED
 #define __SELFPARENTREFIMPUTERLESSIMPUTED
 
-#include "VCFFamily.h"
+#include "VCFSelf.h"
 #include "VCFHMMRef.h"
 #include "Map.h"
 
 
 //////////////////// SelfParentRefImputerLessImputed ////////////////////
 
-class SelfParentRefImputerLessImputed : public VCFHMMRef<GenoRecord> {
+class SelfParentRefImputerLessImputed : public VCFHMMRef<VCFSelfRecord> {
 public:
 	// (log of probability, previous hidden state)
 	const double	MIN_PROB = -1e300;
 	
 private:
-	const std::vector<GenoRecord *>&	records;
+	const std::vector<VCFSelfRecord *>&	records;
 	const std::vector<std::vector<int>>	ref_haps;
 	const std::vector<std::vector<int>>	prev_h_table;
 	const std::vector<double>	DCp;
 	const double	Epc[4][4];
 	
 public:
-	SelfParentRefImputerLessImputed(const std::vector<GenoRecord *>& rs,
+	SelfParentRefImputerLessImputed(const std::vector<VCFSelfRecord *>& rs,
 								 const std::vector<std::vector<int>>& ref_hs,
 								 const Map& map_,
 								 const std::vector<std::size_t>& deep_ids,

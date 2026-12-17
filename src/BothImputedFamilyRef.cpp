@@ -34,7 +34,11 @@ VCFGeno *BothImputedFamilyRef::impute(const VCFSmall *orig_vcf,
 									const vector<const KnownFamily *>& families,
 									const OptionSmall& op) {
 	const size_t	N = families.size();
-	vector<VCFImputable *>	vcfs;
+	if(N == 0)
+		return NULL;
+	
+	vector<VCFImputable *>	vcfs_imp(N);
+	vector<VCFGenoBase *>	vcfs_base(N);
 	for(size_t i = 0; i < N; ++i) {
 		const KnownFamily	*family = families[i];
 		const auto&	samples = family->get_samples();
@@ -44,19 +48,16 @@ VCFGeno *BothImputedFamilyRef::impute(const VCFSmall *orig_vcf,
 		const auto	deep_ids = collect_deep_ids(records);
 		auto	*vcf1 = new VCFLargeBothRef(samples, records, op.map,
 												deep_ids, 0.01, orig_vcf);
-		vcfs.push_back(vcf1);
+		vcfs_imp[i] = vcf1;
+		vcfs_base[i] = vcf1;
 		delete vcf;
 	}
 	
-	if(vcfs.empty())
-		return NULL;
-	
 	// Small VCFs are heavy to process, so it will be parallelized.
-	VCFImputable::impute_VCFs(vcfs, op.num_threads);
-	vector<const VCFGenoBase *>	vcfs1(vcfs.begin(), vcfs.end());
-	auto	*new_vcf = VCFGeno::join(vcfs1, orig_vcf->get_samples());
-	cout << vcfs.size()
-			<< " both parent imputed families have been imputed." << endl;
-	Common::delete_all(vcfs);
+	VCFImputable::impute_VCFs(vcfs_imp, op.num_threads);
+	cout << N << " both parent imputed families have been imputed." << endl;
+	const auto	ss = VCFImputable::collect_imputed_samples(vcfs_imp);
+	auto	*new_vcf = VCFGeno::join(vcfs_base, ss, orig_vcf->get_samples());
+	Common::delete_all(vcfs_imp);
 	return new_vcf;
 }

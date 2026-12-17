@@ -32,7 +32,6 @@ class VCFLargeNoRef(VCFFamilyBase, VCFImputable, VCFRefFillable):
 		self.pat_imputer = ParentRefImputer(records, True, ref_haps,
 												map_, deep_ids, 0.01)
 		self.prog_imputer = ProgenyRefImputer(records, map_, deep_ids, 0.01)
-		self.set_deep_ids = set(deep_ids)
 	
 	##### virtual methods for VCFGenoBase #####
 	def __len__(self) -> int:
@@ -76,6 +75,3 @@ class VCFLargeNoRef(VCFFamilyBase, VCFImputable, VCFRefFillable):
 	def gt_from_ref(self, i: int, h1: int, h2: int) -> int:
 		return Genotype.from_alleles(self.ref_allele(h1, i),
 									 self.ref_allele(h2, i))
-	
-	def is_deep(self, i: int) -> bool:
-		return i in self.set_deep_ids

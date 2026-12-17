@@ -11,18 +11,19 @@ class VCFFillable;
 
 //////////////////// VCFOneParentImputedFast ////////////////////
 
-class VCFOneParentImputedFast : public VCFImputable {
+class VCFOneParentImputedFast : public VCFFamilyBase, public VCFImputable {
 	const std::vector<VCFFamilyRecord *>	records;
 	const bool	should_impute_mat;
 	const Map& gmap;
 	
 public:
-	VCFOneParentImputedFast(const STRVEC& s,
+	VCFOneParentImputedFast(const STRVEC& samples,
 							const std::vector<VCFFamilyRecord *>& rs,
 							bool should_impute_mat_,
 							const Map& map_,
-							const VCFSmall *vcf) :
-										VCFImputable(s, vcf),
+							const VCFSmall *orig_vcf) :
+										VCFFamilyBase(samples, orig_vcf),
+										VCFImputable(),
 										records(rs),
 										should_impute_mat(should_impute_mat_),
 										gmap(map_) { }

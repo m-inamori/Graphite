@@ -3,12 +3,15 @@
 
 using namespace std;
 
-VCFSelfParentImputedRef::VCFSelfParentImputedRef(const STRVEC& s,
-											const vector<GenoRecord *>& rs,
+VCFSelfParentImputedRef::VCFSelfParentImputedRef(const STRVEC& samples,
+											const vector<VCFSelfRecord *>& rs,
 											const Map& map_,
 											const vector<size_t>& deep_ids,
-											double w, const VCFSmall *vcf) :
-									VCFRefSelfFillable(s, deep_ids, vcf),
+											double w,
+											const VCFSmall *orig_vcf) :
+									VCFSelfBase(samples, orig_vcf),
+									VCFImputable(),
+									VCFRefFillable(deep_ids),
 									records(rs),
 									imputer(records, map_, deep_ids, w) { }
 

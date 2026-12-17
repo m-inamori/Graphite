@@ -1,6 +1,8 @@
 #ifndef __VCFIMPUTEDANDUNKNOWNREF
 #define __VCFIMPUTEDANDUNKNOWNREF
 
+#include "VCFFamily.h"
+#include "VCFImputable.h"
 #include "VCFRefFillable.h"
 #include "ProgenyRefImputerByOneParent.h"
 
@@ -9,7 +11,8 @@ class Map;
 
 //////////////////// VCFImputedAndUnknownRef ////////////////////
 
-class VCFImputedAndUnknownRef : public VCFRefFillable {
+class VCFImputedAndUnknownRef : public VCFFamilyBase,
+								public VCFImputable, public VCFRefFillable {
 private:
 	std::vector<VCFFamilyRecord *>	records;
 	const bool	is_mat_imputed;
@@ -17,13 +20,14 @@ private:
 	ProgenyRefImputerByOneParent	imputer;
 	
 public:
-	VCFImputedAndUnknownRef(const STRVEC& s,
+	VCFImputedAndUnknownRef(const STRVEC& samples,
 							const std::vector<VCFFamilyRecord *>& records,
 							const std::vector<std::vector<int>>& ref_haps,
 							bool is_mat,
-							const Map& map_, double w,
+							const Map& map_,
+							double w,
 							const std::vector<std::size_t>& deep_ids,
-							const VCFSmall *vcf);
+							const VCFSmall *orig_vcf);
 	VCFImputedAndUnknownRef(const VCFImputedAndUnknownRef&) = delete;
 	VCFImputedAndUnknownRef& operator=(const VCFImputedAndUnknownRef&) = delete;
 	~VCFImputedAndUnknownRef();

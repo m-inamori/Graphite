@@ -5,7 +5,7 @@
 using namespace std;
 
 SelfParentImputerLessImputed::SelfParentImputerLessImputed(
-										const vector<GenoRecord *>& rs,
+										const vector<VCFSelfRecord *>& rs,
 									 	const vector<vector<int>>& ref_hs,
 										const Map& map_, double w) :
 					VCFHMM(map_, w), records(rs), ref_haps(ref_hs),
@@ -18,7 +18,7 @@ SelfParentImputerLessImputed::SelfParentImputerLessImputed(
 					{ }
 
 vector<double> SelfParentImputerLessImputed::calc_Cp(
-							const vector<GenoRecord *>& rs) const {
+							const vector<VCFSelfRecord *>& rs) const {
 	const double	K = 5.0;
 	const size_t	M = rs.size();
 	vector<double>	Cp(M-1);
@@ -87,7 +87,7 @@ vector<SelfParentImputerLessImputed::DP>
 						SelfParentImputerLessImputed::initialize_dp() const {
 	const size_t	L = num_states();
 	vector<DP>	dp(M(), DP(L, pair<double, int>(MIN_PROB, 0)));
-	const GenoRecord	*record = records[0];
+	const VCFSelfRecord	*record = records[0];
 	const int	op = record->unphased(0);
 	vector<int>	ocs;	// observed progenies' genotypes
 	for(size_t ic = 0; ic != num_progenies(); ++ic) {

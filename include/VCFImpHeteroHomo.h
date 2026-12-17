@@ -8,16 +8,19 @@
 
 //////////////////// VCFImpHeteroHomo ////////////////////
 
-class VCFImpHeteroHomo : public VCFImputable, public VCFMeasurable {
+class VCFImpHeteroHomo : public VCFFamilyBase,
+							public VCFImputable, public VCFMeasurable {
 	std::vector<VCFFillableRecord *>	records;
 	bool	is_mat_hetero;
 	
 public:
-	VCFImpHeteroHomo(const STRVEC& s,
+	VCFImpHeteroHomo(const STRVEC& samples,
 						const std::vector<VCFFillableRecord *>& rs,
-						bool is_mat_hetero_, const Map& m,
-						const VCFSmall *vcf) :
-									VCFImputable(s, vcf),
+						bool is_mat_hetero_,
+						const Map& m,
+						const VCFSmall *orig_vcf) :
+									VCFFamilyBase(samples, orig_vcf),
+									VCFImputable(),
 									VCFMeasurable(m),
 									records(rs),
 									is_mat_hetero(is_mat_hetero_) { }

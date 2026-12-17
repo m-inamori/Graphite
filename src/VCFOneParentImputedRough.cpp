@@ -4,12 +4,16 @@
 
 using namespace std;
 
-VCFOneParentImputedRough::VCFOneParentImputedRough(const STRVEC& s,
+VCFOneParentImputedRough::VCFOneParentImputedRough(
+									const STRVEC& samples,
 									const std::vector<VCFFamilyRecord *>& rs,
 									const std::vector<std::vector<int>>& ref_hs,
-									bool should_impute_mat_, const Map& map_,
-									double w, const VCFSmall *vcf) :
-					VCFImputable(s, vcf),
+									bool should_impute_mat_,
+									const Map& map_,
+									double w,
+									const VCFSmall *orig_vcf) :
+					VCFFamilyBase(samples, orig_vcf),
+					VCFImputable(),
 					records(rs),
 					should_impute_mat(should_impute_mat_),
 					parent_imputer(records, should_impute_mat, ref_hs, map_, w),

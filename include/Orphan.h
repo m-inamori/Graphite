@@ -17,6 +17,10 @@ class OptionSmall;
 //////////////////// Orphan ////////////////////
 
 namespace Orphan {
+	// Is the computational cost sufficiently small even when using ref in HMM?
+	bool is_small(std::size_t NH, std::size_t M, const OptionSmall& op);
+	// upper NH which passes is_small
+	std::size_t compute_upper_NH(std::size_t M, const OptionSmall& op);
 	VCFGenoBase *impute_samples(const STRVEC& samples,
 							const std::vector<GenoRecord *>& records,
 							const std::vector<std::vector<int>>& ref_haps,
@@ -25,10 +29,5 @@ namespace Orphan {
 						const VCFSmall *orig_vcf,
 						const std::vector<std::vector<int>>& ref_haps,
 						const OptionSmall& op);
-	// Is the computational cost sufficiently small even when using ref in HMM?
-	bool is_small(const std::vector<std::vector<int>>& ref_haps,
-													const OptionSmall& op);
-	// upper NH which passes is_small
-	std::size_t compute_upper_NH(std::size_t M, const OptionSmall& op);
 };
 #endif

@@ -4,10 +4,12 @@
 #include <vector>
 #include <set>
 #include <string>
+#include "VCFImputable.h"
 
 class VCFSmall;
 class VCFGeno;
-class VCFSelfImputable;
+class GenoRecord;
+class VCFSelfRecord;
 class Family;
 class KnownFamily;
 class OptionSmall;
@@ -16,16 +18,16 @@ class OptionSmall;
 //////////////////// SelfFamily ////////////////////
 
 namespace SelfFamily {
-	GenoRecord *create_record(const GenoRecord *record,
-								std::vector<std::size_t>& indices);
+	VCFSelfRecord *create_record(const GenoRecord *record,
+									std::vector<std::size_t>& indices);
 	std::vector<size_t> collect_progeny_indices(
 								const Family *family,
 								const std::set<std::string>& imputed_samples);
-	VCFSelfImputable *create_family_vcf(const VCFSmall *orig_vcf,
+	VCFPair create_family_vcf(const KnownFamily *family,
 								const std::vector<GenoRecord *>& records,
-								const std::vector<std::vector<int>>& ref_haps,
-								const KnownFamily *family,
 								const std::set<std::string>& imputed_samples,
+								const std::vector<std::vector<int>>& ref_haps,
+								const VCFSmall *orig_vcf,
 								const OptionSmall& op);
 	VCFGeno *impute(const VCFSmall *orig_vcf,
 						 const VCFGeno *imputed_vcf,

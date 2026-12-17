@@ -1,7 +1,8 @@
 #ifndef __VCFLARGEBOTHREF
 #define __VCFLARGEBOTHREF
 
-#include "VCF.h"
+#include "VCFFamily.h"
+#include "VCFImputable.h"
 #include "VCFRefFillable.h"
 #include "ProgenyRefImputer.h"
 
@@ -10,18 +11,22 @@ class Map;
 
 //////////////////// VCFLargeBothRef ////////////////////
 
-class VCFLargeBothRef : public VCFRefFillable {
+class VCFLargeBothRef : public VCFFamilyBase,
+						public VCFImputable, public VCFRefFillable {
 	const std::vector<VCFFamilyRecord *>	records;
 	ProgenyRefImputer	imputer;
 	
 public:
 	VCFLargeBothRef(const STRVEC& samples,
 					const std::vector<VCFFamilyRecord *>& rs,
-					const Map& map_, const std::vector<std::size_t>& di,
-					double w, const VCFSmall *vcf):
-										VCFRefFillable(samples, di, vcf),
+					const Map& map_,
+					const std::vector<std::size_t>& deep_ids,
+					double w, const VCFSmall *orig_vcf):
+										VCFFamilyBase(samples, orig_vcf),
+										VCFImputable(),
+										VCFRefFillable(deep_ids),
 										records(rs),
-										imputer(records, map_, di, w) { }
+										imputer(records, map_, deep_ids, w) { }
 	~VCFLargeBothRef();
 	
 	///// virtual methods for VCFGenoBase /////

@@ -3,7 +3,7 @@
 
 #include <vector>
 
-#include "GenoRecord.h"
+#include "VCFSelf.h"
 #include "ClassifyRecord.h"
 
 
@@ -16,7 +16,7 @@ enum class SelfFillType {
 
 //////////////////// VCFImpSelfRecord ////////////////////
 
-class VCFImpSelfRecord : public GenoRecord {
+class VCFImpSelfRecord : public VCFSelfRecord {
 public:
 	typedef std::pair<VCFImpSelfRecord *, int>	RecordWithPos;
 	
@@ -28,8 +28,10 @@ protected:
 public:
 	VCFImpSelfRecord(ll pos, const std::vector<int>& geno,
 							int i, WrongType type, ParentComb c) :
-									GenoRecord(pos, geno), index(i),
-									wrong_type(type), comb(c) { }
+									VCFSelfRecord(pos, geno),
+									index(i),
+									wrong_type(type),
+									comb(c) { }
 	virtual ~VCFImpSelfRecord() { }
 	
 	int get_index() const { return index; }

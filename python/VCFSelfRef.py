@@ -9,17 +9,19 @@ from VCFGeno import VCFGenoBase, VCFGeno
 from GenoRecord import GenoRecord
 from VCFSelf import VCFSelfBase, VCFSelfRecord
 from VCFImputable import VCFImputable
+from VCFRefFillable import VCFRefFillable
 from ProgenySelfRefImputer import ProgenySelfRefImputer
 from Map import Map
 
 
 #################### VCFSelfRef ####################
 
-class VCFSelfRef(VCFSelfBase, VCFImputable):
+class VCFSelfRef(VCFSelfBase, VCFImputable, VCFRefFillable):
 	def __init__(self, samples: list[str], records: list[VCFSelfRecord],
-												map_: Map, orig_vcf: VCFSmall):
+							deep_ids: list[int], map_: Map, orig_vcf: VCFSmall):
 		VCFSelfBase.__init__(self, samples, orig_vcf)
 		VCFImputable.__init__(self)
+		VCFRefFillable.__init__(self, deep_ids)
 		self.records: list[VCFSelfRecord] = records
 		self.imputer = ProgenySelfRefImputer(records, map_, 0.01)
 	
@@ -39,5 +41,7 @@ class VCFSelfRef(VCFSelfBase, VCFImputable):
 	
 	##### virtual methods for VCFImputable #####
 	def impute(self) -> None:
+		hs_table = [ [] for _ in range(self.num_progenies()) ]
 		for i in range(self.num_progenies()):
-			self.imputer.impute(i)
+			hs_table[i] = self.imputer.impute(i)
+		self.fill(hs_table)

@@ -7,13 +7,18 @@ using namespace std;
 
 //////////////////// VCFImputedAndUnknownRef ////////////////////
 
-VCFImputedAndUnknownRef::VCFImputedAndUnknownRef(const STRVEC& s,
-							const vector<VCFFamilyRecord *>& rs,
-							const vector<vector<int>>& ref_hs,
-							bool is_mat, const Map& map_, double w,
-							const vector<size_t>& deep_ids,
-							const VCFSmall *vcf) :
-				VCFRefFillable(s, deep_ids, vcf),
+VCFImputedAndUnknownRef::VCFImputedAndUnknownRef(
+										const STRVEC& samples,
+										const vector<VCFFamilyRecord *>& rs,
+										const vector<vector<int>>& ref_hs,
+										bool is_mat,
+										const Map& map_,
+										double w,
+										const vector<size_t>& deep_ids,
+										const VCFSmall *orig_vcf) :
+				VCFFamilyBase(samples, orig_vcf),
+				VCFImputable(),
+				VCFRefFillable(deep_ids),
 				records(rs),
 				is_mat_imputed(is_mat),
 				ref_haps(ref_hs),

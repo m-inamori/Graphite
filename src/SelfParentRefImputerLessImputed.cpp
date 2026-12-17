@@ -5,7 +5,7 @@
 using namespace std;
 
 SelfParentRefImputerLessImputed::SelfParentRefImputerLessImputed(
-										const vector<GenoRecord *>& rs,
+										const vector<VCFSelfRecord *>& rs,
 									 	const vector<vector<int>>& ref_hs,
 										const Map& map_,
 										const vector<size_t>& deep_ids,
@@ -76,12 +76,12 @@ double SelfParentRefImputerLessImputed::transition_probability(size_t i,
 			log(prev_hp2 != hp2 ? cp : 1.0 - cp));
 }
 
-vector<VCFHMMRef<GenoRecord>::DP>
+vector<VCFHMMRef<VCFSelfRecord>::DP>
 					SelfParentRefImputerLessImputed::initialize_dp() const {
 	const size_t	L = num_states();
 	vector<DP>	dp(DM(), DP(L, pair<double, int>(MIN_PROB, 0)));
 	const size_t	id = deep_ids[0];
-	const GenoRecord	*record = records[id];
+	const VCFSelfRecord	*record = records[id];
 	const int	op = record->unphased(0);
 	vector<int>	ocs;	// observed progenies' genotypes
 	for(size_t ic = 0; ic != num_progenies(); ++ic) {
@@ -97,8 +97,8 @@ vector<VCFHMMRef<GenoRecord>::DP>
 void SelfParentRefImputerLessImputed::update_dp(size_t i,
 												vector<DP>& dp) const {
 	const size_t	L = num_states();
-	const size_t	id = deep_ids[0];
-	const GenoRecord	*record = records[id];
+	const size_t	id = deep_ids[i];
+	const VCFSelfRecord	*record = records[id];
 	const int	op = record->unphased(0);
 	vector<int>	ocs;	// observed progenies' genotypes
 	for(size_t j = 0; j != num_progenies(); ++j) {

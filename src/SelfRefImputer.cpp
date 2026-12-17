@@ -4,7 +4,7 @@
 
 using namespace std;
 
-SelfRefImputer::SelfRefImputer(const vector<GenoRecord *>& rs,
+SelfRefImputer::SelfRefImputer(const vector<VCFSelfRecord *>& rs,
 							const vector<vector<int>>& ref_hs,
 							const Map& map_, const vector<size_t>& deep_ids,
 							double w) :
@@ -139,11 +139,11 @@ double SelfRefImputer::transition_probability(size_t i,
 	return Tp + Tc;
 }
 
-vector<VCFHMMRef<GenoRecord>::DP> SelfRefImputer::initialize_dp() const {
+vector<VCFHMMRef<VCFSelfRecord>::DP> SelfRefImputer::initialize_dp() const {
 	const size_t	L = num_states();
 	vector<DP>	dp(DM(), DP(L, pair<double, int>(MIN_PROB, 0)));
 	const size_t	id = deep_ids[0];
-	const GenoRecord	*record = records[id];
+	const VCFSelfRecord	*record = records[id];
 	const int	op = record->unphased(0);
 	// observed progs
 	vector<int>	ocs;
@@ -161,7 +161,7 @@ vector<VCFHMMRef<GenoRecord>::DP> SelfRefImputer::initialize_dp() const {
 void SelfRefImputer::update_dp(size_t i, vector<DP>& dp) const {
 	const size_t	L = num_states();
 	const size_t	id = deep_ids[i];
-	const GenoRecord	*record = records[id];
+	const VCFSelfRecord	*record = records[id];
 	const int	op = record->unphased(0);
 	// observed progs
 	vector<int>	ocs;
@@ -181,7 +181,7 @@ void SelfRefImputer::update_dp(size_t i, vector<DP>& dp) const {
 }
 
 void SelfRefImputer::update_genotypes_each_marker(int h, size_t id) {
-	GenoRecord	*record = records[id];
+	VCFSelfRecord	*record = records[id];
 	const auto	t = decode_state(h);
 	const int	hp1 = get<0>(t);
 	const int	hp2 = get<1>(t);

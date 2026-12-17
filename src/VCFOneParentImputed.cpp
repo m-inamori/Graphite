@@ -11,8 +11,9 @@ VCFOneParentImputed::VCFOneParentImputed(const STRVEC& s,
 									const std::vector<VCFFamilyRecord *>& rs,
 									const std::vector<std::vector<int>>& ref_hs,
 									bool should_impute_mat_, const Map& map_,
-									double w, const VCFSmall *vcf) :
-						VCFImputable(s, vcf),
+									double w, const VCFSmall *orig_vcf) :
+						VCFFamilyBase(s, orig_vcf),
+						VCFImputable(),
 						records(rs),
 						ref_haps(ref_hs),
 						imputer(records, should_impute_mat_, ref_hs, map_, w),

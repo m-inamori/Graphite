@@ -4,7 +4,7 @@
 
 using namespace std;
 
-SelfParentRefImputer::SelfParentRefImputer(const vector<GenoRecord *>& rs,
+SelfParentRefImputer::SelfParentRefImputer(const vector<VCFSelfRecord *>& rs,
 									 const vector<vector<int>>& ref_hs,
 									 size_t iprog, const Map& map_,
 									 const vector<size_t>& di, double w) :
@@ -76,11 +76,12 @@ double SelfParentRefImputer::transition_probability(size_t i,
 			log(get<3>(t1) != get<3>(t2) ? cc : 1.0 - cc));
 }
 
-vector<VCFHMMRef<GenoRecord>::DP> SelfParentRefImputer::initialize_dp() const {
+vector<VCFHMMRef<VCFSelfRecord>::DP>
+SelfParentRefImputer::initialize_dp() const {
 	const size_t	L = num_states();
 	vector<DP>	dp(DM(), DP(L, pair<double, int>(MIN_PROB, 0)));
 	const size_t	id = deep_ids[0];
-	const GenoRecord	*record = records[id];
+	const VCFSelfRecord	*record = records[id];
 	const int	op = record->unphased(0);
 	const int	prog_gt = record->get_geno(ic+1) & 3;
 	vector<int>	ocs;
@@ -121,7 +122,7 @@ SelfParentRefImputer::collect_possible_previous_hidden_states() const {
 void SelfParentRefImputer::update_dp(size_t i, vector<DP>& dp) const {
 	const size_t	L = num_states();
 	const size_t	id = deep_ids[i];
-	const GenoRecord	*record = records[id];
+	const VCFSelfRecord	*record = records[id];
 	const int	op = record->unphased(0);
 	const int	prog_gt = record->get_geno(ic+1) & 3;
 	vector<int>	ocs;
@@ -144,7 +145,7 @@ void SelfParentRefImputer::update_dp(size_t i, vector<DP>& dp) const {
 }
 
 void SelfParentRefImputer::update_genotypes_each_marker(int h, size_t id) {
-	GenoRecord	*record = records[id];
+	VCFSelfRecord	*record = records[id];
 	const int	prog_gt = record->get_geno(ic+1);
 	const int	phased_gt = parent_genotype(h, id, prog_gt);
 	record->set_geno(0, phased_gt | 4);

@@ -25,7 +25,7 @@ $(PROGRAM): $(OBJS)
 
 $(DEPENDS): | $(DEPEND_DIR)
 
-$(DEPEND_DIR)/%.depend: $(SOURCE_DIR)/%.cpp $(HEADERS)
+$(DEPEND_DIR)/%.depend: $(SOURCE_DIR)/%.cpp | $(DEPEND_DIR)
 	@echo "generating $@"
 	@$(CC) $(CFLAGS) $(LIBS) -MM -MT $(OBJ_DIR)/$*.o $< > $@
 

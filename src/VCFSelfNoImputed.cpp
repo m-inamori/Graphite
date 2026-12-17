@@ -7,12 +7,14 @@ using namespace std;
 
 //////////////////// VCFSelfNoImputed ////////////////////
 
-VCFSelfNoImputed::VCFSelfNoImputed(const STRVEC& s,
-									const std::vector<GenoRecord *>& rs,
+VCFSelfNoImputed::VCFSelfNoImputed(const STRVEC& samples,
+									const std::vector<VCFSelfRecord *>& rs,
 									const std::vector<std::vector<int>>& ref_hs,
-									const Map& map_, double w,
-									const VCFSmall *vcf) :
-										VCFSelfImputable(s, vcf),
+									const Map& map_,
+									double w,
+									const VCFSmall *orig_vcf) :
+										VCFSelfBase(samples, orig_vcf),
+										VCFImputable(),
 										records(rs),
 										imputer(records, ref_hs, map_, w) { }
 

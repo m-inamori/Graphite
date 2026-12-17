@@ -1,6 +1,7 @@
 #ifndef __VCFIMPUTEDANDUNKNOWN
 #define __VCFIMPUTEDANDUNKNOWN
 
+#include "VCFFamily.h"
 #include "VCFImputable.h"
 #include "ProgenyImputerByOneParent.h"
 
@@ -9,7 +10,7 @@ class Map;
 
 //////////////////// VCFImputedAndUnknown ////////////////////
 
-class VCFImputedAndUnknown : public VCFImputable {
+class VCFImputedAndUnknown : public VCFFamilyBase, public VCFImputable {
 private:
 	std::vector<VCFFamilyRecord *>	records;
 	const bool	is_mat_imputed;
@@ -20,8 +21,8 @@ public:
 	VCFImputedAndUnknown(const STRVEC& s,
 							const std::vector<VCFFamilyRecord *>& records,
 							const std::vector<std::vector<int>>& ref_haps,
-							bool is_mat,
-							const Map& map_, double w, const VCFSmall *vcf);
+							bool is_mat, const Map& map_, double w,
+							const VCFSmall *orig_vcf);
 	VCFImputedAndUnknown(const VCFImputedAndUnknown&) = delete;
 	VCFImputedAndUnknown& operator=(const VCFImputedAndUnknown&) = delete;
 	~VCFImputedAndUnknown();

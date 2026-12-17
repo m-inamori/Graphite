@@ -195,6 +195,24 @@ VCFGeno *VCFGeno::join(const vector<const VCFGenoBase *>& vcfs,
 	return VCFGeno::join_core(vcfs, dic, samples);
 }
 
+VCFGeno *VCFGeno::join(const vector<VCFGenoBase *>& vcfs,
+						const vector<STRVEC>& sss, const STRVEC& samples) {
+	// Register all samples with their corresponding VCF and sample index.
+	SampleIndexMap	dic;
+	for(size_t k = 0; k < vcfs.size(); ++k) {
+		const STRVEC&	vcf_samples = vcfs[k]->get_samples();
+		const STRVEC&	ss = sss[k];	// imputed samples
+		const set<string>	set_ss(ss.begin(), ss.end());
+		for(size_t i = 0; i < vcf_samples.size(); ++i) {
+			if(set_ss.find(vcf_samples[i]) != set_ss.end())
+				dic[vcf_samples[i]] = make_pair(vcfs[k], i);
+		}
+	}
+	
+	vector<const VCFGenoBase *>	vcfs1(vcfs.begin(), vcfs.end());
+	return VCFGeno::join_core(vcfs1, dic, samples);
+}
+
 VCFGeno *VCFGeno::join(const VCFGenoBase *vcf1, const VCFGenoBase *vcf2,
 														const STRVEC& samples) {
 	if(vcf1 == NULL)

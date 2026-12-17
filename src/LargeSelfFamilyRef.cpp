@@ -1,7 +1,7 @@
 #include "../include/VCFGeno.h"
 #include "../include/LargeSelfFamilyRef.h"
 #include "../include/VCFSelfFillable.h"
-#include "../include/VCFSelfImputable.h"
+#include "../include/VCFImputable.h"
 #include "../include/VCFSelfParentImputed.h"
 #include "../include/VCFSelfProgenyImputed.h"
 #include "../include/SampleManager.h"
@@ -34,7 +34,8 @@ VCFSelfParentImputed *LargeSelfFamilyRef::create_parent_phased_vcf(
 	
 	vector<string>	prog_samples(samples.begin() + 1, samples.end());
 	auto	vcf_progs = VCFGeno::extract_samples(prog_samples, orig_vcf);
-	auto	records = RefCommon::merge_records(phased_vcf, vcf_progs, samples);
+	auto	records = RefCommon::merge_self_records(phased_vcf,
+													vcf_progs, samples);
 	return new VCFSelfParentImputed(samples, records, gmap, 0.01, orig_vcf);
 }
 
@@ -72,8 +73,9 @@ VCFSelfProgenyImputed *LargeSelfFamilyRef::create_progeny_phased_vcf(
 	
 	const auto	*non_phased_vcf = VCFGeno::extract_samples(non_phased_samples,
 																	orig_vcf);
-	const auto	records = RefCommon::merge_records(phased_vcf, non_phased_vcf,
-																new_samples);
+	const auto	records = RefCommon::merge_self_records(phased_vcf,
+														non_phased_vcf,
+														new_samples);
 	const auto	ref_haps = ref_vcf->create_ref_haps();
 	return new VCFSelfProgenyImputed(new_samples, records, ref_haps,
 											prog_ids[0], gmap, 0.01, orig_vcf);
@@ -121,7 +123,8 @@ VCFGeno *LargeSelfFamilyRef::impute(
 	const auto	*phased_vcf = VCFGeno::join(merged_vcf, ref_vcf,
 												orig_vcf->get_samples());
 	
-	vector<VCFSelfImputable *>	vcfs;
+	vector<VCFImputable *>	vcfs;
+	vector<VCFGenoBase *>	vcfs_base;
 	const STRVEC&	phased_samples = phased_vcf->get_samples();
 	set<string>	set_phased(phased_samples.begin(), phased_samples.end());
 	for(auto p = families.begin(); p != families.end(); ++p) {
@@ -130,25 +133,36 @@ VCFGeno *LargeSelfFamilyRef::impute(
 		if(set_phased.find(samples[0]) != set_phased.end()) {
 			auto	*vcf1 = create_parent_phased_vcf(family, orig_vcf,
 														phased_vcf, gmap, op);
-			if(vcf1 != NULL)
+			if(vcf1 != NULL) {
 				vcfs.push_back(vcf1);
+				vcfs_base.push_back(vcf1);
+			}
 		}
 		else if(is_intersect(samples, set_phased)) {
 			auto	*vcf2 = create_progeny_phased_vcf(family, orig_vcf, ref_vcf,
 														phased_vcf, gmap, op);
 			vcfs.push_back(vcf2);
+			vcfs_base.push_back(vcf2);
 		}
 	}
 	
-	VCFSelfImputable::impute_VCFs(vcfs, op.num_threads);
-	vector<const VCFGenoBase *>	vcfs1(vcfs.begin(), vcfs.end());
-	if(merged_vcf != NULL)
-		vcfs1.push_back(merged_vcf);
+	if(vcfs.empty())
+		return merged_vcf;
 	
-	if(vcfs1.empty())
-		return NULL;
+	VCFImputable::impute_VCFs(vcfs, op.num_threads);
+	cout << vcfs.size() << " families whose parent or progeny is imputed"
+											<< " have been imputed." << endl;
+	const auto	ss = VCFImputable::collect_imputed_samples(vcfs);
+	auto	*vcf = VCFGeno::join(vcfs_base, ss, orig_vcf->get_samples());
 	
-	auto	*new_vcf = VCFGeno::join(vcfs1, orig_vcf->get_samples());
 	Common::delete_all(vcfs);
-	return new_vcf;
+	
+	if(merged_vcf == NULL) {
+		return vcf;
+	}
+	else {
+		auto	*vcf1 = VCFGeno::join(merged_vcf, vcf, orig_vcf->get_samples());
+		delete vcf;
+		return vcf1;
+	}
 }

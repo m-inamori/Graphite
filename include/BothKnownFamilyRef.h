@@ -17,11 +17,12 @@ namespace BothKnownFamilyRef {
 	std::vector<std::size_t> collect_deep_ids(
 								const std::vector<VCFFamilyRecord *>& records);
 	// Is the computational cost sufficiently small even when using ref in HMM?
-	bool is_small(const std::vector<std::vector<int>>& ref_haps,
-										int L, const OptionSmall& op);
+	bool is_small(std::size_t NH, std::size_t M,
+									std::size_t L, const OptionSmall& op);
 	std::size_t compute_upper_NH(std::size_t M, std::size_t L,
 												const OptionSmall& op);
-	VCFBothKnownRef *create_vcf(const STRVEC& samples,
+	VCFBothKnownRef *create_family_vcf(
+								const STRVEC& samples,
 								const std::vector<VCFFamilyRecord *>& records,
 								std::size_t num_families,
 								const std::vector<std::vector<int>>& ref_haps,

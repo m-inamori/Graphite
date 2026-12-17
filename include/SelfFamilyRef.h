@@ -4,11 +4,11 @@
 #include <vector>
 #include <string>
 #include <set>
+#include "VCFImputable.h"
 
-class GenoRecord;
+class VCFSelfRecord;
 class VCFSmall;
 class VCFGeno;
-class VCFSelfImputable;
 class Family;
 class KnownFamily;
 class OptionSmall;
@@ -25,20 +25,20 @@ namespace SelfFamilyRef {
 								const std::set<std::string>& imputed_samples);
 	STRVEC collect_samples(const KnownFamily *family,
 							const std::vector<std::size_t>& indices);
-	bool is_deep(const GenoRecord *record,
+	bool is_deep(const VCFSelfRecord *record,
 						const std::vector<std::size_t>& indices,
 						bool parent_imputed);
 	std::vector<std::size_t> collect_deep_ids(
-								const std::vector<GenoRecord *>& records,
+								const std::vector<VCFSelfRecord *>& records,
 								const std::vector<std::size_t>& indices,
 								bool parent_imputed);
-	GenoRecord *create_record(const GenoRecord *record,
+	VCFSelfRecord *create_record(const VCFSelfRecord *record,
 									const std::vector<std::size_t>& indices);
-	std::vector<GenoRecord *> create_records(
-									const std::vector<GenoRecord *>& records,
+	std::vector<VCFSelfRecord *> create_records(
+									const std::vector<VCFSelfRecord *>& records,
 									const std::vector<std::size_t>& indices);
-	VCFSelfImputable *create_vcf(const VCFSmall *orig_vcf,
-								const std::vector<GenoRecord *>& records,
+	VCFPair create_family_vcf(const VCFSmall *orig_vcf,
+								const std::vector<VCFSelfRecord *>& records,
 								const std::vector<std::vector<int>>& ref_haps,
 								const KnownFamily *family,
 								const std::set<std::string>& imputed_samples,

@@ -1,6 +1,8 @@
 #ifndef __VCFONEPARENTIMPUTEDREF
 #define __VCFONEPARENTIMPUTEDREF
 
+#include "VCFFamily.h"
+#include "VCFImputable.h"
 #include "VCFRefFillable.h"
 #include "RefImputerByParentProgeny.h"
 #include "Map.h"
@@ -8,7 +10,9 @@
 
 //////////////////// VCFOneParentProgenyImputedRef ////////////////////
 
-class VCFOneParentProgenyImputedRef : public VCFRefFillable {
+class VCFOneParentProgenyImputedRef : public VCFFamilyBase,
+										public VCFImputable,
+										public VCFRefFillable {
 	const std::vector<VCFFamilyRecord *>	records;
 	const std::vector<std::vector<int>>&	ref_haps;
 	RefImputerByParentProgeny	imputer;
@@ -21,7 +25,7 @@ public:
 								const std::vector<std::vector<int>>& ref_haps,
 								bool should_impute_mat_, const Map& map_,
 								const std::vector<std::size_t>& deep_ids,
-								double w, const VCFSmall *vcf);
+								double w, const VCFSmall *orig_vcf);
 	VCFOneParentProgenyImputedRef(const VCFOneParentProgenyImputedRef&) = delete;
 	VCFOneParentProgenyImputedRef&
 				operator=(const VCFOneParentProgenyImputedRef&) = delete;

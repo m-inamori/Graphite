@@ -82,7 +82,7 @@ size_t ImputedAndKnownFamilyRef::compute_upper_NH(const Family *family,
 	return NH - 1;
 }
 
-VCFImputable *ImputedAndKnownFamilyRef::create_family_vcf(
+VCFPair ImputedAndKnownFamilyRef::create_family_vcf(
 									const Family *family,
 									const vector<VCFFamilyRecord *>& records,
 									bool should_impute_mat,
@@ -96,35 +96,42 @@ VCFImputable *ImputedAndKnownFamilyRef::create_family_vcf(
 	const size_t	upper_NH = 20;
 	const size_t	NH = compute_upper_NH(family, DM, num_families, op);
 	if(is_small(family, DM, ref_haps, num_families, op)) {
-		return new VCFOneParentImputedRef(family->get_samples(), records,
-											ref_haps, should_impute_mat,
-											op.map, 0.01, deep_ids, orig_vcf);
+		auto	vcf = new VCFOneParentImputedRef(family->get_samples(),
+													records, ref_haps,
+													should_impute_mat, op.map,
+													0.01, deep_ids, orig_vcf);
+		return { vcf, vcf };
 	}
 	else if(is_small_ref(DM, ref_haps, num_families, op)) {
-		return new VCFOneParentImputedRoughRef(family->get_samples(), records,
-													ref_haps, should_impute_mat,
-													op.map, deep_ids,
-													0.01, orig_vcf);
+		auto	vcf = new VCFOneParentImputedRoughRef(family->get_samples(),
+														records, ref_haps,
+														should_impute_mat,
+														op.map, deep_ids,
+														0.01, orig_vcf);
+		return { vcf, vcf };
 	}
 	else if(NH >= lower_NH) {
-		const size_t	NH3 = min(upper_NH, NH);
+		const size_t	NH3 = min(upper_NH, min(ref_haps.size(), NH));
 		size_t	known_index = should_impute_mat ? 0 : 1;
 		const auto	gts = VCFFamilyRecord::extract_sample_genotypes(
 														known_index, records);
 		// If ref_haps doesn't exist, create it. If it does, reuse it.
 		const auto	filtered_ref_haps =
 					ReferenceHaplotype::filter_haplotypes(ref_haps, gts, NH3);
-		return new VCFOneParentImputedRoughRef(family->get_samples(),
-												records,
-												filtered_ref_haps,
-												should_impute_mat,
-												op.map, deep_ids,
-												0.01, orig_vcf);
+		auto	vcf = new VCFOneParentImputedRoughRef(family->get_samples(),
+														records,
+														filtered_ref_haps,
+														should_impute_mat,
+														op.map, deep_ids,
+														0.01, orig_vcf);
+		return { vcf, vcf };
 	}
 	else {
-		return new VCFOneParentImputedFast(family->get_samples(), records,
+		auto	vcf = new VCFOneParentImputedFast(family->get_samples(),
+															records,
 															should_impute_mat,
 															op.map, orig_vcf);
+		return { vcf, vcf };
 	}
 }
 
@@ -140,6 +147,7 @@ VCFGeno *ImputedAndKnownFamilyRef::impute(
 		return NULL;
 	
 	vector<VCFImputable *>	vcfs(N);
+	vector<VCFGenoBase *>	vcfs_base(N);
 	for(size_t i = 0; i < N; ++i) {
 		const KnownFamily	*family = families[i];
 		const auto&	samples = family->get_samples();
@@ -150,8 +158,10 @@ VCFGeno *ImputedAndKnownFamilyRef::impute(
 											   non_imputed_parents.end(),
 											   family->get_pat())
 										== non_imputed_parents.end();
-		vcfs[i] = create_family_vcf(family, records, is_mat_imputed,
-												N, ref_haps, orig_vcf, op);
+		const auto	pair = create_family_vcf(family, records, is_mat_imputed,
+													N, ref_haps, orig_vcf, op);
+		vcfs[i] = pair.imp;
+		vcfs_base[i] = pair.base;
 		delete vcf;
 	}
 	
@@ -159,7 +169,8 @@ VCFGeno *ImputedAndKnownFamilyRef::impute(
 	VCFImputable::impute_VCFs(vcfs, op.num_threads);
 	cout << N << " families whose one parent is imputed and the other parent"
 									<< " is known have been imputed." << endl;
-	auto	*new_vcf = VCFImputable::join(vcfs, orig_vcf->get_samples());
+	const auto	ss = VCFImputable::collect_imputed_samples(vcfs);
+	auto	*new_vcf = VCFGeno::join(vcfs_base, ss, orig_vcf->get_samples());
 	Common::delete_all(vcfs);
 	return new_vcf;
 }

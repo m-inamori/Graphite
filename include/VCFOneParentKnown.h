@@ -1,25 +1,27 @@
 #ifndef __VCFONEPARENTIMPUTED
 #define __VCFONEPARENTIMPUTED
 
+#include "VCFFamily.h"
 #include "VCFImputable.h"
 #include "ParentImputer.h"
 #include "ProgenyImputer.h"
-#include "Map.h"
 
 
 //////////////////// VCFOneParentKnown ////////////////////
 
-class VCFOneParentKnown :  public VCFImputable {
+class VCFOneParentKnown :  public VCFFamilyBase, public VCFImputable {
 	const std::vector<VCFFamilyRecord *>	records;
 	const bool is_mat_known;
 	ParentImputer	imputer;
 	
 public:
-	VCFOneParentKnown(const STRVEC& s,
+	VCFOneParentKnown(const STRVEC& samples,
 						const std::vector<VCFFamilyRecord *>& records,
 						const std::vector<std::vector<int>>& ref_haps,
-						bool is_mat_known, const Map& map_, double w,
-						const VCFSmall *vcf);
+						bool is_mat_known,
+						const Map& map_,
+						double w,
+						const VCFSmall *orig_vcf);
 	VCFOneParentKnown(const VCFOneParentKnown&) = delete;
 	VCFOneParentKnown& operator=(const VCFOneParentKnown&) = delete;
 	~VCFOneParentKnown();

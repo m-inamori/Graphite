@@ -401,7 +401,7 @@ VCFGeno *SmallFamilyRef::impute_non_imputed_samples(
 											SampleManager *sample_man) {
 	const auto samples = sample_man->extract_non_imputed_samples();
 	
-	if(!samples.empty() && !op.imputes_isolated_samples) {
+	if(!samples.empty() && op.imputes_isolated_samples) {
 		const auto	reference = sample_man->collect_reference();
 		VCFIsolated *vcf = VCFIsolated::create(orig_vcf, merged_vcf,
 												samples, reference, op);

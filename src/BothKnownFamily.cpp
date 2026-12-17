@@ -14,11 +14,9 @@ using namespace std;
 //////////////////// BothKnownFamily ////////////////////
 
 // Is the computational cost sufficiently small even when using ref in HMM?
-bool BothKnownFamily::is_small(const vector<vector<int>>& ref_haps,
-												int L, const OptionSmall& op) {
-	const size_t	M = ref_haps[0].size();
-	const size_t	NH = ref_haps.size();
-	if(NH >= 100)
+bool BothKnownFamily::is_small(size_t NH, size_t M,
+											size_t L, const OptionSmall& op) {
+	if(NH >= 100000)
 		return false;
 	
 	const double	R = (NH * NH * (2*NH - 1)) / op.precision_ratio;
@@ -26,11 +24,10 @@ bool BothKnownFamily::is_small(const vector<vector<int>>& ref_haps,
 }
 
 // upper NH which passes is_small
-size_t BothKnownFamily::compute_upper_NH(const Family *family, size_t M,
+size_t BothKnownFamily::compute_upper_NH(size_t M,
 											size_t L, const OptionSmall& op) {
 	for(size_t NH = 2; ; ++NH) {
-		const double	R = (NH * NH * (2*NH - 1)) / op.precision_ratio;
-		if(!(R * M < 1e8 && R < 1e5 && L * R * M < 1e9))
+		if(!is_small(NH, M, L, op))
 			return NH - 1;
 	}
 	return 0;	// dummy
@@ -46,14 +43,14 @@ VCFBothKnown *BothKnownFamily::create_vcf(
 	const size_t	lower_NH = 10;
 	const size_t	upper_NH = 20;
 	const size_t	M = records.size();
-	const size_t	NH = compute_upper_NH(family, M, num_families, op);
-	if(is_small(ref_haps, (int)num_families, op)) {
+	const size_t	NH = compute_upper_NH(M, num_families, op);
+	if(is_small(ref_haps.size(), M, num_families, op)) {
 		return new VCFBothKnown(family->get_samples(), records,
 											 ref_haps, ref_haps,
 											 op.map, 0.01, orig_vcf);
 	}
 	else if(NH >= lower_NH) {
-		const size_t	NH2 = min(upper_NH, NH);
+		const size_t	NH2 = min(min(upper_NH, ref_haps.size()), NH);
 		const auto	gts_mat = VCFFamilyRecord::extract_sample_genotypes(
 																	0, records);
 		const auto	gts_pat = VCFFamilyRecord::extract_sample_genotypes(
@@ -77,7 +74,8 @@ VCFGenoBase *BothKnownFamily::impute(const VCFSmall *orig_vcf,
 									const vector<const KnownFamily *>& families,
 									const OptionSmall& op) {
 	const size_t	N = families.size();
-	vector<VCFImputable *>	vcfs;
+	vector<VCFImputable *>	vcfs_imp;
+	vector<VCFGenoBase *>	vcfs_base;
 	vector<VCFFamily *>	vcf_garbage;
 	// Save ref_haps for mat and pat
 	for(size_t i = 0; i < N; ++i) {
@@ -87,21 +85,23 @@ VCFGenoBase *BothKnownFamily::impute(const VCFSmall *orig_vcf,
 		auto	*vcf1 = create_vcf(family, vcf->get_family_records(),
 												N, ref_haps, orig_vcf, op);
 		if(vcf1 != NULL) {
-			vcfs.push_back(vcf1);
+			vcfs_imp.push_back(vcf1);
+			vcfs_base.push_back(vcf1);
 			vcf->clear_records();
 		}
 		vcf_garbage.push_back(vcf);
 	}
 	
-	if(vcfs.empty())
+	if(vcfs_imp.empty())
 		return NULL;
 	
 	// Small VCFs are heavy to process, so it will be parallelized.
-	VCFImputable::impute_VCFs(vcfs, op.num_threads);
-	cout << vcfs.size()
+	VCFImputable::impute_VCFs(vcfs_imp, op.num_threads);
+	cout << vcfs_imp.size()
 			<< " families whose parents are known have been imputed." << endl;
-	auto	*new_vcf = VCFImputable::join(vcfs, orig_vcf->get_samples());
+	const auto	ss = VCFImputable::collect_imputed_samples(vcfs_imp);
+	auto	*new_vcf = VCFGeno::join(vcfs_base, ss, orig_vcf->get_samples());
 	Common::delete_all(vcf_garbage);
-	Common::delete_all(vcfs);
+	Common::delete_all(vcfs_imp);
 	return new_vcf;
 }

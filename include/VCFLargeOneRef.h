@@ -2,6 +2,8 @@
 #define __VCFLARGEONEREF
 
 #include "VCF.h"
+#include "VCFFamily.h"
+#include "VCFImputable.h"
 #include "VCFRefFillable.h"
 #include "ParentRefImputer.h"
 #include "ProgenyRefImputer.h"
@@ -11,7 +13,8 @@ class Map;
 
 //////////////////// VCFLargeOneRef ////////////////////
 
-class VCFLargeOneRef : public VCFRefFillable {
+class VCFLargeOneRef : public VCFFamilyBase,
+						public VCFImputable, public VCFRefFillable {
 	std::vector<VCFFamilyRecord *>	records;
 	const bool	is_mat_ref;
 	ParentRefImputer	parent_imputer;
@@ -20,11 +23,15 @@ class VCFLargeOneRef : public VCFRefFillable {
 public:
 	VCFLargeOneRef(const STRVEC& samples,
 					const std::vector<VCFFamilyRecord *>& rs,
-					const Map& map_, bool is_mat,
+					const Map& map_,
+					bool is_mat,
 					const std::vector<std::vector<int>>& ref_haps,
 					const std::vector<std::size_t>& deep_ids,
-					double w, const VCFSmall *orig_vcf):
-				VCFRefFillable(samples, deep_ids, orig_vcf),
+					double w,
+					const VCFSmall *orig_vcf):
+				VCFFamilyBase(samples, orig_vcf),
+				VCFImputable(),
+				VCFRefFillable(deep_ids),
 				records(rs),
 				is_mat_ref(is_mat),
 				parent_imputer(records, map_, is_mat, ref_haps, deep_ids, w),

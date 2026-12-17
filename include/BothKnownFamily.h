@@ -18,10 +18,10 @@ class OptionSmall;
 
 namespace BothKnownFamily {
 	// Is the computational cost sufficiently small even when using ref in HMM?
-	bool is_small(const std::vector<std::vector<int>>& ref_haps,
-											int L, const OptionSmall& op);
-	std::size_t compute_upper_NH(const Family *family, std::size_t M,
-										std::size_t L, const OptionSmall& op);
+	bool is_small(std::size_t NH, std::size_t M,
+									std::size_t L, const OptionSmall& op);
+	std::size_t compute_upper_NH(std::size_t M,
+									std::size_t L, const OptionSmall& op);
 	VCFBothKnown *create_vcf(const KnownFamily *family,
 								const std::vector<VCFFamilyRecord *>& records,
 								std::size_t num_families,

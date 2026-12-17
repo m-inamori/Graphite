@@ -7,12 +7,15 @@
 using namespace std;
 
 VCFOneParentKnown::VCFOneParentKnown(
-							const STRVEC& s,
+							const STRVEC& samples,
 							const std::vector<VCFFamilyRecord *>& rs,
 							const vector<vector<int>>& ref_haps,
-							bool mat_known, const Map& map_, double w,
-							const VCFSmall *vcf) :
-				VCFImputable(s, vcf),
+							bool mat_known,
+							const Map& map_,
+							double w,
+							const VCFSmall *orig_vcf) :
+				VCFFamilyBase(samples, orig_vcf),
+				VCFImputable(),
 				records(rs),
 				is_mat_known(mat_known),
 				imputer(records, is_mat_known, ref_haps, map_, w) { }

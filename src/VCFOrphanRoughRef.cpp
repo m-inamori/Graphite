@@ -5,16 +5,6 @@
 
 using namespace std;
 
-VCFOrphanRoughRef::VCFOrphanRoughRef(
-				const STRVEC& s, const std::vector<GenoRecord *>& rs,
-				const vector<vector<vector<int>>>& ref_hs_table,
-				const Map& map_, const vector<size_t>& deep_ids,
-				double w, const VCFSmall *vcf) :
-					VCFRefSelfFillable(s, deep_ids, vcf),
-					records(rs),
-					imputers(create_imputers(ref_hs_table, map_, deep_ids, w))
-					{ }
-
 VCFOrphanRoughRef::~VCFOrphanRoughRef() {
 	Common::delete_all(records);
 	Common::delete_all(imputers);
@@ -77,9 +67,4 @@ void VCFOrphanRoughRef::fill_each(size_t i, size_t k, const Table& h_table) {
 		const int	h = h_table[j][k];
 		imputers[j]->update_genotypes_each_marker(h, i, j);
 	}
-}
-
-// dummy
-void VCFOrphanRoughRef::impute() {
-	impute(1);
 }

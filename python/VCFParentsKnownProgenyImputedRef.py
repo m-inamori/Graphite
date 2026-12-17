@@ -29,7 +29,6 @@ class VCFParentsKnownProgenyImputedRef(VCFFamilyBase,
 		self.imputer = ParentsRefImputerByProgeny(records, ref_haps_mat,
 														ref_haps_pat, map_,
 														deep_ids, 0.01)
-		self.set_deep_ids = set(deep_ids)
 	
 	##### virtual methods for VCFGenoBase #####
 	def __len__(self) -> int:
@@ -52,9 +51,6 @@ class VCFParentsKnownProgenyImputedRef(VCFFamilyBase,
 		self.fill([hs])
 	
 	##### virtual methods for VCFRefFillable #####
-	def is_deep(self, i: int) -> bool:
-		return i in self.set_deep_ids
-	
 	# firstからlastまでdeepでk番目のハプロタイプで埋める
 	def fill_each(self, i: int, k: int, h_table: list[list[int]]) -> None:
 		self.imputer.update_genotypes_each_marker(h_table[0][k], i)

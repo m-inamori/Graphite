@@ -3,24 +3,24 @@
 
 #include <array>
 
-#include "VCFFamily.h"
+#include "VCFSelf.h"
 #include "VCFHMMRef.h"
 #include "Map.h"
 
 
 //////////////////// SelfProgenyRefImputer ////////////////////
 
-class SelfProgenyRefImputer : public VCFHMMRef<GenoRecord> {
+class SelfProgenyRefImputer : public VCFHMMRef<VCFSelfRecord> {
 public:
 	const double	MIN_PROB = -1e300;
 	
 private:
-	const std::vector<GenoRecord *>&	records;
+	const std::vector<VCFSelfRecord *>&	records;
 	const std::vector<std::vector<int>>	prev_h_table;
 	const std::vector<double>	DCc;
 	
 public:
-	SelfProgenyRefImputer(const std::vector<GenoRecord *>& rs,
+	SelfProgenyRefImputer(const std::vector<VCFSelfRecord *>& rs,
 							const Map& map_,
 							const std::vector<std::size_t>& di,
 							double w);

@@ -10,7 +10,7 @@ using namespace std;
 //////////////////// SelfProgenyRefImputer ////////////////////
 
 SelfProgenyRefImputer::SelfProgenyRefImputer(
-							const std::vector<GenoRecord *>& rs,
+							const std::vector<VCFSelfRecord *>& rs,
 							const Map& map_,
 							const std::vector<std::size_t>& deep_ids,
 							double w) :
@@ -34,11 +34,11 @@ double SelfProgenyRefImputer::transition_probability(int h, int prev_h,
 			log(h2 != prev_h2 ? cc : 1.0 - cc));
 }
 
-std::vector<VCFHMMRef<GenoRecord>::DP>
+std::vector<VCFHMMRef<VCFSelfRecord>::DP>
 				SelfProgenyRefImputer::initialize_dp(std::size_t iprog) const {
 	vector<DP>	dp(DM(), DP(4, pair<double, int>(MIN_PROB, 0)));
 	const size_t	id = deep_ids[0];
-	const GenoRecord	*record = records[id];
+	const VCFSelfRecord	*record = records[id];
 	const int	parent_gt = record->get_geno(0);
 	const int	oc = record->unphased(iprog + 1);
 	for(int h = 0; h < 4; ++h) {	// hidden state
@@ -51,7 +51,7 @@ std::vector<VCFHMMRef<GenoRecord>::DP>
 void SelfProgenyRefImputer::update_dp(size_t i, size_t iprog,
 												vector<DP>& dp) const {
 	const size_t	id = deep_ids[i];
-	const GenoRecord	*record = records[id];
+	const VCFSelfRecord	*record = records[id];
 	const double	cc = DCc[i-1];
 	const int	parent_gt = record->get_geno(0);
 	const int	oc = record->unphased(iprog + 1);	// observed progeny's geno
@@ -69,7 +69,7 @@ void SelfProgenyRefImputer::update_dp(size_t i, size_t iprog,
 
 void SelfProgenyRefImputer::update_genotypes_each_marker(int h, size_t id,
 																size_t iprog) {
-	GenoRecord	*record = records[id];
+	VCFSelfRecord	*record = records[id];
 	const int	parent_gt = record->get_geno(0);
 	const int	prog_gt = progeny_genotype(h, parent_gt);
 	record->set_geno(iprog+1, prog_gt | 4);

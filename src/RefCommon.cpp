@@ -2,6 +2,7 @@
 #include "../include/GenoRecord.h"
 #include "../include/VCFGeno.h"
 #include "../include/VCFFamily.h"
+#include "../include/VCFSelf.h"
 
 using namespace std;
 
@@ -83,6 +84,19 @@ vector<VCFFamilyRecord *> RefCommon::merge_family_records(
 	vector<VCFFamilyRecord *>	records(M);
 	for(size_t i = 0; i < M; ++i) {
 		records[i] = new VCFFamilyRecord(genos[i].first, genos[i].second);
+	}
+	return records;
+}
+
+vector<VCFSelfRecord *> RefCommon::merge_self_records(
+											const VCFGenoBase *phased_vcf,
+											const VCFGenoBase *non_phased_vcf,
+											const STRVEC& samples) {
+	const auto	genos = merge_records_core(phased_vcf, non_phased_vcf, samples);
+	const size_t	M = genos.size();
+	vector<VCFSelfRecord *>	records(M);
+	for(size_t i = 0; i < M; ++i) {
+		records[i] = new VCFSelfRecord(genos[i].first, genos[i].second);
 	}
 	return records;
 }

@@ -2,6 +2,7 @@
 
 #include "../include/VCFHMMRef.h"
 #include "../include/VCFFamily.h"
+#include "../include/VCFSelf.h"
 
 using namespace std;
 
@@ -69,3 +70,4 @@ vector<int> VCFHMMRef<R>::trace_back(const vector<DP>& dps) const {
 
 template class VCFHMMRef<GenoRecord>;
 template class VCFHMMRef<VCFFamilyRecord>;
+template class VCFHMMRef<VCFSelfRecord>;

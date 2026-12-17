@@ -4,17 +4,6 @@
 
 using namespace std;
 
-VCFBothKnown::VCFBothKnown(const STRVEC& s,
-						   const vector<VCFFamilyRecord *>& rs,
-						   const vector<vector<int>>& ref_haps1,
-						   const vector<vector<int>>& ref_haps2,
-						   const Map& map_, double w, const VCFSmall *vcf) :
-								VCFImputable(s, vcf),
-								records(rs),
-								mat_imputer(records, true, ref_haps1, map_, w),
-								pat_imputer(records, false, ref_haps2, map_, w),
-								prog_imputer(records, map_, w) { }
-
 VCFBothKnown::~VCFBothKnown() {
 	Common::delete_all(records);
 }

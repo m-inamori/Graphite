@@ -1,6 +1,7 @@
 #ifndef __VCFONEPARENTIMPUTED
 #define __VCFONEPARENTIMPUTED
 
+#include "VCFFamily.h"
 #include "VCFImputable.h"
 #include "ImputerByParentProgeny.h"
 #include "Map.h"
@@ -8,7 +9,7 @@
 
 //////////////////// VCFOneParentProgenyImputed ////////////////////
 
-class VCFOneParentProgenyImputed : public VCFImputable {
+class VCFOneParentProgenyImputed : public VCFFamilyBase, public VCFImputable {
 	const std::vector<VCFFamilyRecord *>	records;
 	const std::vector<std::vector<int>>&	ref_haps;
 	ImputerByParentProgeny	imputer;

@@ -4,13 +4,13 @@
 
 using namespace std;
 
-SelfProgenyImputer::SelfProgenyImputer(const vector<GenoRecord *>& rs,
+SelfProgenyImputer::SelfProgenyImputer(const vector<VCFSelfRecord *>& rs,
 									 		const Map& map_, double w) :
 							VCFHMM(map_, w), records(rs), Cc(calc_Cc(rs))
 							{ }
 
 vector<double> SelfProgenyImputer::calc_Cc(
-							const vector<GenoRecord *>& rs) const {
+							const vector<VCFSelfRecord *>& rs) const {
 	const size_t	M = rs.size();
 	vector<double>	Cc(M-1);
 	for(size_t i = 0; i < M - 1; ++i) {
@@ -36,7 +36,7 @@ double SelfProgenyImputer::transition_probability(size_t i,
 vector<SelfProgenyImputer::DP> SelfProgenyImputer::initialize_dp(
 														size_t iprog) const {
 	vector<DP>	dp(M(), DP(4, pair<double, int>(MIN_PROB, 0)));
-	const GenoRecord	*record = records[0];
+	const VCFSelfRecord	*record = records[0];
 	const int	parent_gt = record->get_geno(0);
 	const int	oc = record->unphased(iprog+1);
 	for(int h = 0; h < 4; ++h) {
@@ -48,7 +48,7 @@ vector<SelfProgenyImputer::DP> SelfProgenyImputer::initialize_dp(
 
 void SelfProgenyImputer::update_dp(size_t i, size_t iprog,
 												vector<DP>& dp) const {
-	const GenoRecord	*record = records[i];
+	const VCFSelfRecord	*record = records[i];
 	const int	parent_gt = record->get_geno(0);
 	const int	oc = record->unphased(iprog+1);
 	for(int h = 0; h < 4; ++h) {
@@ -64,7 +64,7 @@ void SelfProgenyImputer::update_dp(size_t i, size_t iprog,
 
 void SelfProgenyImputer::update_genotypes(const vector<int>& hs, size_t iprog) {
 	for(size_t i = 0; i < this->M(); ++i) {
-		GenoRecord	*record = records[i];
+		VCFSelfRecord	*record = records[i];
 		const int	parent_gt = record->get_geno(0);
 		const int	prog_gt = progeny_genotype(hs[i], parent_gt);
 		record->set_geno(iprog + 1, prog_gt | 4);

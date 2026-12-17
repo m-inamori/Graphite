@@ -42,8 +42,8 @@ def impute_samples(samples: list[str], records: list[GenoRecord],
 		vcf1 = VCFOrphanRef(samples, records, ref_haps, op.map, deep_ids, vcf)
 		vcf1.impute()
 		return vcf1
-	elif NH >= 10:
-		NH2 = min(20, NH)
+	else:
+		NH2 = min(20, max(10, NH))
 		ref_haps_table = []
 		for i, sample in enumerate(samples):
 			gts = [ r.geno[i] for r in records ]
@@ -52,8 +52,6 @@ def impute_samples(samples: list[str], records: list[GenoRecord],
 													op.map, deep_ids, vcf)
 		vcf2.impute()
 		return vcf2
-	else:
-		return None
 
 def impute(samples: list[str], orig_vcf: VCFSmall, ref_haps: list[list[int]],
 				phased_vcf: VCFGeno, op: OptionSmall) -> Optional[VCFGenoBase]:

@@ -2,7 +2,7 @@
 #define __PROGENYSELFREFIMPUTER
 
 #include <cmath>
-#include "GenoRecord.h"
+#include "VCFSelf.h"
 #include "VCFHMMSelfRef.h"
 #include "Map.h"
 
@@ -14,18 +14,18 @@ public:
 	const double	MIN_PROB = -1e300;
 	
 private:
-	const std::vector<GenoRecord *>&	records;
+	const std::vector<VCFSelfRecord *>&	records;
 	const std::vector<double>	Cc;
 	
 public:
-	ProgenySelfRefImputer(const std::vector<GenoRecord *>& rs,
+	ProgenySelfRefImputer(const std::vector<VCFSelfRecord *>& rs,
 											const Map& map_, double w);
 	~ProgenySelfRefImputer() { }
 	
-	void impute(std::size_t j);
+	std::vector<int> impute(std::size_t j);
 	
 private:
-	std::vector<double> calc_Cc(const std::vector<GenoRecord *>& rs) const;
+	std::vector<double> calc_Cc(const std::vector<VCFSelfRecord *>& rs) const;
 	
 	std::size_t M() const { return records.size(); }
 	

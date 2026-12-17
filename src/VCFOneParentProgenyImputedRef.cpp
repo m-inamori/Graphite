@@ -13,8 +13,10 @@ VCFOneParentProgenyImputedRef::VCFOneParentProgenyImputedRef(
 									const vector<std::vector<int>>& ref_hs,
 									bool should_impute_mat_, const Map& map_,
 									const vector<size_t>& di,
-									double w, const VCFSmall *vcf) :
-					VCFRefFillable(s, di, vcf),
+									double w, const VCFSmall *orig_vcf) :
+					VCFFamilyBase(s, orig_vcf),
+					VCFImputable(),
+					VCFRefFillable(di),
 					records(rs),
 					ref_haps(ref_hs),
 					imputer(records, ref_hs, should_impute_mat_, map_, di, w),

@@ -35,15 +35,15 @@ def compute_upper_NH(M: int, op: OptionSmall) -> int:
 
 def impute_samples(samples: list[str], records: list[GenoRecord],
 							ref_haps: list[list[int]], vcf: VCFSmall,
-							op: OptionSmall) -> Optional[VCFGenoBase]:
+							op: OptionSmall) -> VCFGenoBase:
 	NH = compute_upper_NH(len(vcf), op)
 	if is_small(ref_haps, op):
 		vcf1 = VCFOrphan(samples, records, ref_haps, op.map, vcf)
 		vcf1.impute()
 		print("%d orphan samples have been imputed." % len(samples))
 		return vcf1
-	elif NH >= 10:
-		NH2 = min(20, NH)
+	else:
+		NH2 = min(20, max(10, NH))
 		ref_haps_table = []
 		for i, sample in enumerate(samples):
 			gts = [ r.geno[i] for r in records ]
@@ -52,8 +52,6 @@ def impute_samples(samples: list[str], records: list[GenoRecord],
 		vcf2.impute()
 		print("%d orphan samples have been imputed." % len(samples))
 		return vcf2
-	else:
-		return None
 
 def impute(samples: list[str], orig_vcf: VCFSmall, ref_haps: list[list[int]],
 									op: OptionSmall) -> Optional[VCFGenoBase]:

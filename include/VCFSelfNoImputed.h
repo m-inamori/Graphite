@@ -2,26 +2,26 @@
 #define __VCFSELFNOIMPUTED
 
 #include <vector>
-#include "GenoRecord.h"
-#include "VCFSelfImputable.h"
+#include "VCFSelf.h"
+#include "VCFImputable.h"
 #include "SelfImputer.h"
-#include "VCFGeno.h"
-#include "Map.h"
 
 class Map;
-class SelfImputer;
 
 
 //////////////////// VCFSelfNoImputed ////////////////////
 
-class VCFSelfNoImputed : public VCFSelfImputable {
-	const std::vector<GenoRecord *>	records;
+class VCFSelfNoImputed : public VCFSelfBase, public VCFImputable {
+	const std::vector<VCFSelfRecord *>	records;
 	SelfImputer	imputer;
 	
 public:
-	VCFSelfNoImputed(const STRVEC& s, const std::vector<GenoRecord *>& records,
-								const std::vector<std::vector<int>>& ref_hs,
-								const Map& map_, double w, const VCFSmall *vcf);
+	VCFSelfNoImputed(const STRVEC& samples,
+						const std::vector<VCFSelfRecord *>& records,
+						const std::vector<std::vector<int>>& ref_hs,
+						const Map& map_,
+						double w,
+						const VCFSmall *orig_vcf);
 	VCFSelfNoImputed(const VCFSelfNoImputed&) = delete;
 	VCFSelfNoImputed& operator=(const VCFSelfNoImputed&) = delete;
 	~VCFSelfNoImputed();
@@ -32,7 +32,13 @@ public:
 		return records[i];
 	}
 	
-	///// virtual methods for VCFSelfImputable /////
+	///// virtual methods for VCFSelfBase /////
+	VCFSelfRecord *get_self_record(std::size_t i) const override {
+		return records[i];
+	}
+	
+	///// virtual methods for VCFImputable /////
+	STRVEC imputed_samples() const override { return samples; }
 	std::size_t amount() const override { return 1; }
 	void impute() override;
 };

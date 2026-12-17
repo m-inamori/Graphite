@@ -1,7 +1,8 @@
 #ifndef __VCFORPHANREF
 #define __VCFORPHANREF
 
-#include "VCFRefSelfFillable.h"
+#include "VCFGeno.h"
+#include "VCFRefFillable.h"
 #include "OrphanRefImputer.h"
 
 class VCFSmall;
@@ -11,7 +12,7 @@ class Map;
 //////////////////// VCFOrphanRef ////////////////////
 
 // Eventually, stop inheriting from VCFRefSelfFillable.
-class VCFOrphanRef : public VCFRefSelfFillable {
+class VCFOrphanRef : public VCFGenoBase, public VCFRefFillable {
 public:
 	struct ConfigThread {
 		std::size_t	first;
@@ -33,10 +34,18 @@ private:
 	OrphanRefImputer	imputer;
 	
 public:
-	VCFOrphanRef(const STRVEC& s, const std::vector<GenoRecord *>& records,
-				const std::vector<std::vector<int>>& ref_haps,
-				const Map& map_, const std::vector<std::size_t>& deep_ids,
-				double w, const VCFSmall *vcf);
+	VCFOrphanRef(const STRVEC& samples,
+					const std::vector<GenoRecord *>& rs,
+					const std::vector<std::vector<int>>& ref_haps,
+					const Map& map_,
+					const std::vector<std::size_t>& deep_ids,
+					double w,
+					const VCFSmall *orig_vcf) :
+				VCFGenoBase(samples, orig_vcf),
+				VCFRefFillable(deep_ids),
+				records(rs),
+				imputer(records, ref_haps, map_, deep_ids, w) { }
+
 	VCFOrphanRef(const VCFOrphanRef&) = delete;
 	VCFOrphanRef& operator=(const VCFOrphanRef&) = delete;
 	~VCFOrphanRef();
@@ -47,11 +56,7 @@ public:
 		return records[i];
 	}
 	
-	///// virtual methods for VCFSelfImputable /////
-	std::size_t amount() const override { return 1; }
-	void impute() override;
-	
-	///// virtual methods for VCFRefSelfFillable /////
+	///// virtual methods for VCFRefFillable /////
 	void fill_each(std::size_t i, std::size_t k, const Table& h_table) override;
 	
 	///// non-virtual methods /////

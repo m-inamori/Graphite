@@ -51,8 +51,7 @@ LargeSelfFamily::divide_records(const VCFGeno *vcf, const Option& op) {
 	return make_pair(he_records, other_records);
 }
 
-VCFGeno *LargeSelfFamily::extract_parents(
-									const vector<VCFSelfFillable *>& vcfs) {
+VCFGeno *LargeSelfFamily::extract_parents(const vector<VCFGenoBase *>& vcfs) {
 	STRVEC	samples;
 	for(auto p = vcfs.begin(); p != vcfs.end(); ++p) {
 		samples.push_back((*p)->get_samples()[0]);
@@ -79,7 +78,7 @@ VCFGeno *LargeSelfFamily::impute(const VCFSmall *orig_vcf,
 	if(families.empty())
 		return NULL;
 	
-	vector<VCFSelfFillable *>	vcfs;
+	vector<VCFGenoBase *>	vcfs;
 	for(auto p = families.begin(); p != families.end(); ++p) {
 		const KnownFamily	*family = *p;
 		STRVEC	samples = family->get_samples();

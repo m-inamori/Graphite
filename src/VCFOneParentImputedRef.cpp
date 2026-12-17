@@ -7,18 +7,20 @@ using namespace std;
 
 //////////////////// VCFOneParentImputedRef ////////////////////
 
-VCFOneParentImputedRef::VCFOneParentImputedRef(const STRVEC& s,
+VCFOneParentImputedRef::VCFOneParentImputedRef(const STRVEC& samples,
 									const std::vector<VCFFamilyRecord *>& rs,
 									const std::vector<std::vector<int>>& ref_hs,
-									bool should_impute_mat_, const Map& map_,
+									bool should_impute_mat_,
+									const Map& map_,
 									double w, const vector<size_t>& deep_ids,
-									const VCFSmall *vcf) :
-						VCFRefFillable(s, deep_ids, vcf),
-						records(rs),
-						ref_haps(ref_hs),
-						imputer(records, should_impute_mat_,
-											ref_hs, map_, deep_ids, w),
-						should_impute_mat(should_impute_mat_) { }
+									const VCFSmall *orig_vcf) :
+				VCFFamilyBase(samples, orig_vcf),
+				VCFImputable(),
+				VCFRefFillable(deep_ids),
+				records(rs),
+				ref_haps(ref_hs),
+				imputer(records, should_impute_mat_, ref_hs, map_, deep_ids, w),
+				should_impute_mat(should_impute_mat_) { }
 
 VCFOneParentImputedRef::~VCFOneParentImputedRef() {
 	Common::delete_all(records);

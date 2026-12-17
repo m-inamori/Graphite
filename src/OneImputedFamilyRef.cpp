@@ -1,6 +1,5 @@
 #include "../include/OneImputedFamilyRef.h"
 #include "../include/VCFFamily.h"
-#include "../include/VCFImputable.h"
 #include "../include/VCFImputedAndUnknownRef.h"
 #include "../include/KnownFamily.h"
 #include "../include/OptionSmall.h"
@@ -36,13 +35,18 @@ VCFGeno *OneImputedFamilyRef::impute(const VCFSmall *orig_vcf,
 									const vector<vector<int>>& ref_haps,
 									const vector<const KnownFamily *>& families,
 									const OptionSmall& op) {
-	vector<VCFImputable *>	vcfs;
-	vector<VCFGeno *>	vcf_garbage;
+	const size_t	N = families.size();
+	if(N == 0)
+		return NULL;
+	
+	vector<VCFImputable *>	vcfs_imp(N);
+	vector<VCFGenoBase *>	vcfs_base(N);
+	vector<VCFGeno *>	vcf_garbage(N);
 	const vector<string>&	imputed_samples = imputed_vcf->get_samples();
 	const set<string>	set_imputed_samples(imputed_samples.begin(),
 											imputed_samples.end());
-	for(auto p = families.begin(); p != families.end(); ++p) {
-		const KnownFamily	*family = *p;
+	for(size_t i = 0; i < N; ++i) {
+		const KnownFamily	*family = families[i];
 		const STRVEC&	samples = family->get_samples();
 		const bool	is_mat_imputed =
 							set_imputed_samples.find(family->get_mat())
@@ -54,19 +58,18 @@ VCFGeno *OneImputedFamilyRef::impute(const VCFSmall *orig_vcf,
 		auto	*vcf1 = new VCFImputedAndUnknownRef(samples, records, ref_haps,
 													is_mat_imputed, op.map,
 													0.01, deep_ids, orig_vcf);
-		vcfs.push_back(vcf1);
-		vcf_garbage.push_back(vcf);
+		vcfs_imp[i] = vcf1;
+		vcfs_base[i] = vcf1;
+		vcf_garbage[i] = vcf;
 	}
 	
-	if(vcfs.empty())
-		return NULL;
-	
 	// Small VCFs are heavy to process, so it will be parallelized.
-	VCFImputable::impute_VCFs(vcfs, op.num_threads);
-	cout << vcfs.size() << " families whose one parent is imputed and"
+	VCFImputable::impute_VCFs(vcfs_imp, op.num_threads);
+	cout << N << " families whose one parent is imputed and"
 				<< " the other parent is unknown have been imputed." << endl;
-	auto	*new_vcf = VCFImputable::join(vcfs, orig_vcf->get_samples());
+	const auto	ss = VCFImputable::collect_imputed_samples(vcfs_imp);
+	auto	*new_vcf = VCFGeno::join(vcfs_base, ss, orig_vcf->get_samples());
 	Common::delete_all(vcf_garbage);
-	Common::delete_all(vcfs);
+	Common::delete_all(vcfs_imp);
 	return new_vcf;
 }

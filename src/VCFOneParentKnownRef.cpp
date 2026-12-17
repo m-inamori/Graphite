@@ -6,18 +6,6 @@
 
 using namespace std;
 
-VCFOneParentKnownRef::VCFOneParentKnownRef(
-							const STRVEC& s,
-							const std::vector<VCFFamilyRecord *>& rs,
-							const vector<vector<int>>& ref_haps,
-							bool mat_known, const Map& map_,
-							const std::vector<std::size_t>& deep_ids,
-							double w, const VCFSmall *vcf) :
-				VCFRefFillable(s, deep_ids, vcf),
-				records(rs),
-				is_mat_known(mat_known),
-				imputer(records, is_mat_known, ref_haps, map_, deep_ids, w) { }
-
 VCFOneParentKnownRef::~VCFOneParentKnownRef() {
 	Common::delete_all(records);
 }

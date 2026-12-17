@@ -7,12 +7,15 @@
 using namespace std;
 
 VCFParentsKnownProgenyImputed::VCFParentsKnownProgenyImputed(
-							const STRVEC& s,
+							const STRVEC& samples,
 							const vector<VCFFamilyRecord *>& rs,
 							const vector<vector<int>>& ref_haps_mat,
 							const vector<vector<int>>& ref_haps_pat,
-							const Map& map_, double w, const VCFSmall *vcf) :
-				VCFImputable(s, vcf),
+							const Map& map_,
+							double w,
+							const VCFSmall *orig_vcf) :
+				VCFFamilyBase(samples, orig_vcf),
+				VCFImputable(),
 				records(rs),
 				NH(ref_haps_mat.size()),
 				imputer(records, ref_haps_mat, ref_haps_pat, map_, w) { }

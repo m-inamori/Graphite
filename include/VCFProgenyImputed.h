@@ -1,6 +1,7 @@
 #ifndef __VCFPROGENYIMPUTED
 #define __VCFPROGENYIMPUTED
 
+#include "VCFFamily.h"
 #include "VCFImputable.h"
 #include "ParentImputerByProgeny.h"
 
@@ -9,17 +10,19 @@ class VCFSmall;
 
 //////////////////// VCFProgenyImputed ////////////////////
 
-class VCFProgenyImputed : public VCFImputable {
+class VCFProgenyImputed : public VCFFamilyBase, public VCFImputable {
 	const std::vector<VCFFamilyRecord *>	records;
 	const bool	should_impute_mat;
 	ParentImputerByProgeny	imputer;
 	
 public:
-	VCFProgenyImputed(const STRVEC& s,
+	VCFProgenyImputed(const STRVEC& samples,
 						const std::vector<VCFFamilyRecord *>& records,
 						const std::vector<std::vector<int>>& ref_haps,
-						bool should_impute_mat, const Map& map_,
-						double w, const VCFSmall *vcf);
+						bool should_impute_mat,
+						const Map& map_,
+						double w,
+						const VCFSmall *orig_vcf);
 	VCFProgenyImputed(const VCFProgenyImputed&) = delete;
 	VCFProgenyImputed& operator=(const VCFProgenyImputed&) = delete;
 	~VCFProgenyImputed();

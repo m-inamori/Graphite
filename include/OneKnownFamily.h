@@ -6,7 +6,7 @@
 class VCFSmall;
 class VCFGenoBase;
 class VCFGeno;
-class VCFImputable;
+class VCFOneParentKnown;
 class VCFFamilyRecord;
 class Family;
 class KnownFamily;
@@ -17,11 +17,12 @@ class OptionSmall;
 
 namespace OneKnownFamily {
 	// Is the computational cost sufficiently small even when using ref in HMM?
-	bool is_small(const std::vector<std::vector<int>>& ref_haps,
-										std::size_t L, const OptionSmall& op);
-	std::size_t compute_upper_NH(const Family *family, std::size_t M,
-										std::size_t L, const OptionSmall& op);
-	VCFImputable *create_family_vcf(const KnownFamily *family,
+	bool is_small(std::size_t NH, std::size_t M,
+									std::size_t L, const OptionSmall& op);
+	std::size_t compute_upper_NH(std::size_t M, std::size_t L,
+												const OptionSmall& op);
+	VCFOneParentKnown *create_family_vcf(
+								const KnownFamily *family,
 								const std::vector<VCFFamilyRecord *>& records,
 								std::size_t num_families,
 								const std::vector<std::vector<int>>& ref_haps,

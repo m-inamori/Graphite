@@ -20,9 +20,11 @@ STRVEC VCFLargeOneRef::imputed_samples() const {
 }
 
 void VCFLargeOneRef::impute() {
-	parent_imputer.impute();
+	vector<vector<int>>	h_table(num_samples()-1);
+	h_table[0] = parent_imputer.impute();
 	for(size_t i = 0; i < num_progenies(); ++i)
-		prog_imputer.impute(i);
+		h_table[i+1] = prog_imputer.impute(i);
+	fill(h_table);
 }
 
 void VCFLargeOneRef::fill_each(size_t i, size_t k, const Table& h_table) {

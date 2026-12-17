@@ -36,11 +36,14 @@ VCFGeno *ProgenyImputedFamilyRef::impute(const VCFSmall *orig_vcf,
 								const vector<vector<string>>& imputed_progenies,
 								const vector<vector<int>>& ref_haps,
 								const OptionSmall& op) {
+	const size_t	N = families.size();
+	if(N == 0)
+		return NULL;
 	
-	vector<VCFImputable *>	vcfs;
-	vector<VCFGeno *>	vcf_garbage;
-	const size_t	L = families.size();
-	for(size_t i = 0; i < L; ++i) {
+	vector<VCFImputable *>	vcfs_imp(N);
+	vector<VCFGenoBase *>	vcfs_base(N);
+	vector<VCFGeno *>		vcf_garbage(N);
+	for(size_t i = 0; i < N; ++i) {
 		const KnownFamily	*family = families[i];
 		const string&	progeny = imputed_progenies[i][0];
 		STRVEC	samples = { family->get_mat(), family->get_pat(), progeny };
@@ -52,22 +55,18 @@ VCFGeno *ProgenyImputedFamilyRef::impute(const VCFSmall *orig_vcf,
 		auto	*vcf1 = new VCFProgenyImputedRef(samples, records,
 											  ref_haps, should_impute_mat,
 											  op.map, deep_ids, 0.01, orig_vcf);
-		vcfs.push_back(vcf1);
-		vcf_garbage.push_back(vcf);
-	}
-	
-	if(vcfs.empty()) {
-		Common::delete_all(vcf_garbage);
-		return NULL;
+		vcfs_imp[i] = vcf1;
+		vcfs_base[i] = vcf1;
+		vcf_garbage[i] = vcf;
 	}
 	
 	// Small VCFs are heavy to process, so it will be parallelized.
-	VCFImputable::impute_VCFs(vcfs, op.num_threads);
-	cout << vcfs.size()
+	VCFImputable::impute_VCFs(vcfs_imp, op.num_threads);
+	cout << vcfs_imp.size()
 			<< " families whose progeny is imputed have been imputed." << endl;
-	
-	auto	*new_vcf = VCFImputable::join(vcfs, orig_vcf->get_samples());
+	const auto	ss = VCFImputable::collect_imputed_samples(vcfs_imp);
+	auto	*new_vcf = VCFGeno::join(vcfs_base, ss, orig_vcf->get_samples());
 	Common::delete_all(vcf_garbage);
-	Common::delete_all(vcfs);
+	Common::delete_all(vcfs_imp);
 	return new_vcf;
 }

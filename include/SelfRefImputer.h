@@ -3,25 +3,25 @@
 
 #include <array>
 #include "VCFHMMRef.h"
-#include "GenoRecord.h"
+#include "VCFSelf.h"
 #include "Map.h"
 
 
 //////////////////// SelfRefImputer ////////////////////
 
-class SelfRefImputer : public VCFHMMRef<GenoRecord> {
+class SelfRefImputer : public VCFHMMRef<VCFSelfRecord> {
 public:
 	const double	MIN_PROB = -1e300;
 	
 private:
-	const std::vector<GenoRecord *>&	records;
+	const std::vector<VCFSelfRecord *>&	records;
 	const std::vector<std::vector<int>>&	ref_haps;
 	const std::vector<std::vector<int>>	prev_h_table;
 	const std::vector<double>	DCc;
 	const std::vector<double>	DCp;
 	
 public:
-	SelfRefImputer(const std::vector<GenoRecord *>& rs,
+	SelfRefImputer(const std::vector<VCFSelfRecord *>& rs,
 						const std::vector<std::vector<int>>& ref_hs,
 						const Map& map_,
 						const std::vector<std::size_t>& deep_ids, double w);

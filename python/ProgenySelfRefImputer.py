@@ -99,7 +99,7 @@ class ProgenySelfRefImputer(VCFHMMSelfRef[VCFSelfRecord]):
 			record.geno[j+1] = gtc_int | 4
 	
 	# j: index of progeny
-	def impute(self, j: int) -> None:
+	def impute(self, j: int) -> list[int]:
 		M = len(self.records)	# マーカー数
 		
 		# DP
@@ -110,3 +110,4 @@ class ProgenySelfRefImputer(VCFHMMSelfRef[VCFSelfRecord]):
 		
 		hs = self.trace_back(dp)
 		self.update_genotypes(j, hs)
+		return hs

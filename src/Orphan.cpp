@@ -15,11 +15,8 @@ using namespace std;
 //////////////////// Orphan ////////////////////
 
 // Is the computational cost sufficiently small even when using ref in HMM?
-bool Orphan::is_small(const vector<vector<int>>& ref_haps,
-												const OptionSmall& op) {
-	const size_t	M = ref_haps[0].size();
-	const size_t	NH = ref_haps.size();
-	if(NH >= 100)
+bool Orphan::is_small(size_t NH, size_t M, const OptionSmall& op) {
+	if(NH >= 10000)
 		return false;
 	
 	const double	R = (NH * NH * (2*NH - 1)) / op.precision_ratio;
@@ -29,8 +26,7 @@ bool Orphan::is_small(const vector<vector<int>>& ref_haps,
 // upper NH which passes is_small
 size_t Orphan::compute_upper_NH(size_t M, const OptionSmall& op) {
 	for(size_t NH = 2; ; ++NH) {
-		const double	R = (NH * NH * (2*NH - 1)) / op.precision_ratio;
-		if(!(R * M < 100000000 && R < 100000))		// 10^8 & 10^5
+		if(!is_small(NH, M, op))
 			return NH - 1;
 	}
 	return 0;	// dummy
@@ -45,14 +41,14 @@ VCFGenoBase *Orphan::impute_samples(const STRVEC& samples,
 	const size_t	upper_NH = 20;
 	const size_t	N = samples.size();
 	const size_t	NH = compute_upper_NH(vcf->size(), op);
-	if(is_small(ref_haps, op)) {
+	if(is_small(ref_haps.size(), records.size(), op)) {
 		auto	*vcf1 = new VCFOrphan(samples, records,
 										ref_haps, op.map, 0.01, vcf);
 		vcf1->impute(op.num_threads);
 		return vcf1;
 	}
 	else if(NH >= lower_NH) {
-		const size_t	NH2 = min(upper_NH, NH);
+		const size_t	NH2 = min(min(upper_NH, ref_haps.size()), NH);
 		// filter the reference haplotypes
 		// to those similar to the sample genotypes
 		vector<vector<vector<int>>>	ref_haps_table(N);

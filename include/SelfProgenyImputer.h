@@ -1,32 +1,32 @@
 #ifndef __SELFPROGENYIMPUTER
 #define __SELFPROGENYIMPUTER
 
-#include "VCFFamily.h"
+#include "VCFSelf.h"
 #include "VCFHMM.h"
 #include "Map.h"
 
 
 //////////////////// SelfProgenyImputer ////////////////////
 
-class SelfProgenyImputer : public VCFHMM<GenoRecord> {
+class SelfProgenyImputer : public VCFHMM<VCFSelfRecord> {
 public:
 	// (log of probability, previous hidden state)
 	using DP = std::vector<std::pair<double, int>>;
 	const double	MIN_PROB = -1e300;
 	
 private:
-	const std::vector<GenoRecord *>	records;
+	const std::vector<VCFSelfRecord *>	records;
 	const std::vector<double>	Cc;
 	
 public:
-	SelfProgenyImputer(const std::vector<GenoRecord *>& rs,
+	SelfProgenyImputer(const std::vector<VCFSelfRecord *>& rs,
 										const Map& map_, double w);
 	~SelfProgenyImputer() { }
 	
 	void impute(std::size_t iprog);
 	
 private:
-	std::vector<double> calc_Cc(const std::vector<GenoRecord *>& rs) const;
+	std::vector<double> calc_Cc(const std::vector<VCFSelfRecord *>& rs) const;
 	std::size_t M() const { return records.size(); }
 	
 	int progeny_genotype(int h, int parent_gt) const {

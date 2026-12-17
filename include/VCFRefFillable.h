@@ -1,14 +1,15 @@
 #ifndef __VCFREFFILLABLE
 #define __VCFREFFILLABLE
 
+#include <cstddef>
 #include <set>
 
-#include "VCFImputable.h"
+#include "GenoRecord.h"
 
 
 //////////////////// VCFRefFillable ////////////////////
 
-class VCFRefFillable : public VCFImputable {
+class VCFRefFillable {
 public:
 	using Table = std::vector<std::vector<int>>;
 	
@@ -17,26 +18,19 @@ private:
 	std::set<std::size_t>		set_deep_ids;
 	
 public:
-	VCFRefFillable(const STRVEC& s, const std::vector<std::size_t>& di,
-													const VCFSmall *vcf) :
-										VCFImputable(s, vcf),
+	VCFRefFillable(const std::vector<std::size_t>& di) :
 										deep_ids(di),
 										set_deep_ids(di.begin(), di.end()) { }
 	virtual ~VCFRefFillable() { }
 	
+	virtual std::size_t size() const = 0;
 	virtual void fill_each(std::size_t i, std::size_t k,
 									const Table& h_table) = 0;
+	virtual GenoRecord *get_record(std::size_t i) const = 0;
 	
 public:
 	bool is_deep(std::size_t i) const {
 		return set_deep_ids.find(i) != set_deep_ids.end();
-	}
-	
-	int gt_from_parents(std::size_t i, int h1, int h2) const {
-		const GenoRecord	*record = get_record(i);
-		const int	a1 = record->get_allele(0, h1);
-		const int	a2 = record->get_allele(1, h2);
-		return Genotype::from_alleles(a1, a2);
 	}
 	
 	// Fill in with the first haplotype

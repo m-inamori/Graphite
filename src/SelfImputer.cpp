@@ -4,7 +4,7 @@
 
 using namespace std;
 
-SelfImputer::SelfImputer(const vector<GenoRecord *>& rs,
+SelfImputer::SelfImputer(const vector<VCFSelfRecord *>& rs,
 							const vector<vector<int>>& ref_hs,
 							const Map& map_, double w) :
 					VCFHMM(map_, w), records(rs),
@@ -14,7 +14,7 @@ SelfImputer::SelfImputer(const vector<GenoRecord *>& rs,
 					{ }
 
 vector<double> SelfImputer::calc_Cc(
-							const vector<GenoRecord *>& rs) const {
+							const vector<VCFSelfRecord *>& rs) const {
 	const size_t	M = rs.size();
 	vector<double>	Cc(M-1);
 	for(size_t i = 0; i < M - 1; ++i) {
@@ -24,7 +24,7 @@ vector<double> SelfImputer::calc_Cc(
 }
 
 vector<double> SelfImputer::calc_Cp(
-							const vector<GenoRecord *>& rs) const {
+							const vector<VCFSelfRecord *>& rs) const {
 	const double	K = 5.0;
 	const size_t	M = rs.size();
 	vector<double>	Cp(M-1);
@@ -160,7 +160,7 @@ double SelfImputer::transition_probability(size_t i, int prev_h, int h) const {
 vector<SelfImputer::DP> SelfImputer::initialize_dp() const {
 	const size_t	L = num_states();
 	vector<DP>	dp(M(), DP(L, pair<double, int>(MIN_PROB, 0)));
-	const GenoRecord	*record = records[0];
+	const VCFSelfRecord	*record = records[0];
 	const int	op = record->unphased(0);
 	// observed progs
 	vector<int>	ocs;
@@ -177,7 +177,7 @@ vector<SelfImputer::DP> SelfImputer::initialize_dp() const {
 
 void SelfImputer::update_dp(size_t i, vector<DP>& dp) const {
 	const size_t	L = num_states();
-	const GenoRecord	*record = records[i];
+	const VCFSelfRecord	*record = records[i];
 	const int	op = record->unphased(0);
 	// observed progs
 	vector<int>	ocs;
@@ -198,7 +198,7 @@ void SelfImputer::update_dp(size_t i, vector<DP>& dp) const {
 
 void SelfImputer::update_genotypes(const vector<int>& hs) {
 	for(size_t i = 0; i < this->M(); ++i) {
-		GenoRecord	*record = records[i];
+		VCFSelfRecord	*record = records[i];
 		const auto	t = decode_state(hs[i]);
 		const int	hp1 = get<0>(t);
 		const int	hp2 = get<1>(t);

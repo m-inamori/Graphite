@@ -9,14 +9,20 @@ class Map;
 
 //////////////////// VCFBothParentImputed ////////////////////
 
-class VCFBothParentImputed : public VCFImputable {
+class VCFBothParentImputed : public VCFFamilyBase, public VCFImputable {
 	const std::vector<VCFFamilyRecord *>	records;
 	ProgenyImputer	prog_imputer;
 	
 public:
-	VCFBothParentImputed(const STRVEC& s,
-							const std::vector<VCFFamilyRecord *>& records,
-							const Map& map_, double w, const VCFSmall *vcf);
+	VCFBothParentImputed(const STRVEC& samples,
+							const std::vector<VCFFamilyRecord *>& rs,
+							const Map& map_,
+							double w,
+							const VCFSmall *orig_vcf) :
+										VCFFamilyBase(samples, orig_vcf),
+										VCFImputable(),
+										records(rs),
+										prog_imputer(records, map_, w) { }
 	VCFBothParentImputed(const VCFBothParentImputed&) = delete;
 	VCFBothParentImputed& operator=(const VCFBothParentImputed&) = delete;
 	~VCFBothParentImputed();

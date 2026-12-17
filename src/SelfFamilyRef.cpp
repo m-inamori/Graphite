@@ -3,7 +3,6 @@
 #include "../include/VCFGeno.h"
 #include "../include/SelfFamilyRef.h"
 #include "../include/SelfFamily.h"
-#include "../include/VCFSelfImputable.h"
 #include "../include/VCFSelfParentImputedRef.h"
 #include "../include/VCFSelfProgenyImputedRef.h"
 #include "../include/Pedigree.h"
@@ -67,7 +66,7 @@ STRVEC SelfFamilyRef::collect_samples(const KnownFamily *family,
 	return samples;
 }
 
-bool SelfFamilyRef::is_deep(const GenoRecord *record,
+bool SelfFamilyRef::is_deep(const VCFSelfRecord *record,
 								const vector<size_t>& indices,
 								bool parent_imputed) {
 	const size_t	avoid_index = parent_imputed ? 0 : indices[1];
@@ -80,7 +79,7 @@ bool SelfFamilyRef::is_deep(const GenoRecord *record,
 }
 
 vector<size_t> SelfFamilyRef::collect_deep_ids(
-									const vector<GenoRecord *>& records,
+									const vector<VCFSelfRecord *>& records,
 									const vector<size_t>& indices,
 									bool parent_imputed) {
 	vector<size_t>	deep_ids;
@@ -91,35 +90,35 @@ vector<size_t> SelfFamilyRef::collect_deep_ids(
 	return deep_ids;
 }
 
-GenoRecord *SelfFamilyRef::create_record(const GenoRecord *record,
+VCFSelfRecord *SelfFamilyRef::create_record(const VCFSelfRecord *record,
 											const vector<size_t>& indices) {
 	const int	pos = record->get_pos();
 	vector<int>	geno(indices.size());
 	for(size_t i = 0; i < indices.size(); ++i) {
 		geno[i] = record->get_geno(indices[i]);
 	}
-	return new GenoRecord(pos, geno);
+	return new VCFSelfRecord(pos, geno);
 }
 
-vector<GenoRecord *> SelfFamilyRef::create_records(
-										const vector<GenoRecord *>& records,
+vector<VCFSelfRecord *> SelfFamilyRef::create_records(
+										const vector<VCFSelfRecord *>& records,
 										const vector<size_t>& indices) {
-	vector<GenoRecord *>	new_records;
+	vector<VCFSelfRecord *>	new_records;
 	for(auto p = records.begin(); p != records.end(); ++p) {
 		new_records.push_back(create_record(*p, indices));
 	}
 	return new_records;
 }
 
-VCFSelfImputable *SelfFamilyRef::create_vcf(const VCFSmall *orig_vcf,
-											const vector<GenoRecord *>& records,
-											const vector<vector<int>>& ref_haps,
-											const KnownFamily *family,
-											const set<string>& imputed_samples,
-											const OptionSmall& op) {
+VCFPair SelfFamilyRef::create_family_vcf(const VCFSmall *orig_vcf,
+										 const vector<VCFSelfRecord *>& records,
+										 const vector<vector<int>>& ref_haps,
+										 const KnownFamily *family,
+										 const set<string>& imputed_samples,
+										 const OptionSmall& op) {
 	const auto	indices = select_indices(family, imputed_samples);
 	if(indices.empty()) {
-		return NULL;
+		return { NULL, NULL };
 	}
 	
 	const auto	samples = collect_samples(family, indices);
@@ -128,12 +127,16 @@ VCFSelfImputable *SelfFamilyRef::create_vcf(const VCFSmall *orig_vcf,
 	const auto	deep_ids = collect_deep_ids(records, indices, parent_imputed);
 	const auto	new_records = create_records(records, indices);
 	if(parent_imputed) {
-		return new VCFSelfParentImputedRef(samples, new_records,
-											op.map, deep_ids, 0.01, orig_vcf);
+		auto	*vcf = new VCFSelfParentImputedRef(samples, new_records,
+													op.map, deep_ids,
+													0.01, orig_vcf);
+		return { vcf, vcf };
 	}
 	else {
-		return new VCFSelfProgenyImputedRef(samples, new_records, ref_haps, 0,
-											op.map, deep_ids, 0.01, orig_vcf);
+		auto	*vcf = new VCFSelfProgenyImputedRef(samples, new_records,
+													ref_haps, 0, op.map,
+													deep_ids, 0.01, orig_vcf);
+		return { vcf, vcf };
 	}
 }
 
@@ -147,33 +150,34 @@ VCFGeno *SelfFamilyRef::impute(const VCFSmall *orig_vcf,
 	if(N == 0)
 		return NULL;
 	
-	vector<VCFSelfImputable *>	vcfs;
+	vector<VCFImputable *>	vcfs_imp;
+	vector<VCFGenoBase *>	vcfs_base;
 	const set<string>	set_imputed_samples(imputed_samples.begin(),
 											imputed_samples.end());
 	for(size_t i = 0; i < N; ++i) {
 		const KnownFamily	*family = families[i];
 		const STRVEC&	samples = family->get_samples();
 		auto	*vcf = VCFGeno::extract_samples(samples, orig_vcf);
-		const auto	records = RefCommon::merge_records(imputed_vcf,
+		const auto	records = RefCommon::merge_self_records(imputed_vcf,
 															vcf, samples);
 		delete vcf;
-		auto	*vcf1 = create_vcf(orig_vcf, records, ref_haps, family,
+		auto	pair = create_family_vcf(orig_vcf, records, ref_haps, family,
 													set_imputed_samples, op);
 		Common::delete_all(records);
-		if(vcf1 != NULL) {
-			vcfs.push_back(vcf1);
+		if(pair.imp != NULL) {
+			vcfs_imp.push_back(pair.imp);
+			vcfs_base.push_back(pair.base);
 		}
 	}
 	
-	if(vcfs.empty()) {
+	if(vcfs_imp.empty()) {
 		return NULL;
 	}
 	
-	VCFSelfImputable::impute_VCFs(vcfs, op.num_threads);
-	
-	cout << vcfs.size() << " self families have been imputed." << endl;
-	vector<const VCFGenoBase *>	vcfs1(vcfs.begin(), vcfs.end());
-	auto	*new_vcf = VCFGeno::join(vcfs1, orig_vcf->get_samples());
-	Common::delete_all(vcfs);
+	VCFImputable::impute_VCFs(vcfs_imp, op.num_threads);
+	cout << vcfs_imp.size() << " self families have been imputed." << endl;
+	const auto	ss = VCFImputable::collect_imputed_samples(vcfs_imp);
+	auto	*new_vcf = VCFGeno::join(vcfs_base, ss, orig_vcf->get_samples());
+	Common::delete_all(vcfs_imp);
 	return new_vcf;
 }

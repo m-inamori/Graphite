@@ -1,25 +1,36 @@
 #ifndef __VCFPARENTSKNOWNPROGENYIMPUTEDREF
 #define __VCFPARENTSKNOWNPROGENYIMPUTEDREF
 
+#include "VCFFamily.h"
+#include "VCFImputable.h"
 #include "VCFRefFillable.h"
 #include "ParentsRefImputerByProgeny.h"
 
 
 //////////////////// VCFParentsKnownProgenyImputedRef ////////////////////
 
-class VCFParentsKnownProgenyImputedRef : public VCFRefFillable {
+class VCFParentsKnownProgenyImputedRef : public VCFFamilyBase,
+											public VCFImputable,
+											public VCFRefFillable {
 	const std::vector<VCFFamilyRecord *>	records;
 	const std::size_t	NH;
 	ParentsRefImputerByProgeny	imputer;
 	
 public:
-	VCFParentsKnownProgenyImputedRef(const STRVEC& s,
-						const std::vector<VCFFamilyRecord *>& records,
+	VCFParentsKnownProgenyImputedRef(const STRVEC& samples,
+						const std::vector<VCFFamilyRecord *>& rs,
 						const std::vector<std::vector<int>>& ref_haps_mat,
 						const std::vector<std::vector<int>>& ref_haps_pat,
-						const Map& map_, double w,
+						const Map& map_,
+						double w,
 						const std::vector<std::size_t>& deep_ids,
-						const VCFSmall *vcf);
+						const VCFSmall *orig_vcf) :
+			VCFFamilyBase(samples, orig_vcf),
+			VCFImputable(),
+			VCFRefFillable(deep_ids),
+			records(rs),
+			NH(ref_haps_mat.size()),
+			imputer(records, ref_haps_mat, ref_haps_pat, map_, deep_ids, w) { }
 	VCFParentsKnownProgenyImputedRef(
 					const VCFParentsKnownProgenyImputedRef&) = delete;
 	VCFParentsKnownProgenyImputedRef&
